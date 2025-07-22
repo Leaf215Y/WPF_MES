@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="devexpress.wpf.accordion" Version="21.2.8" />
+    <PackageReference Include="devexpress.wpf.layoutcontrol" Version="21.2.8" />
+    <PackageReference Include="devexpress.wpf.richedit" Version="21.2.8" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,161 @@
+<!-- 
+MVVM模式中的View层 - MainWindow.xaml
+作用：定义用户界面的外观和布局
+核心概念：
+1. 通过数据绑定连接ViewModel
+2. 声明式UI定义
+3. 与业务逻辑完全分离
+-->
+
+<Window x:Class="WPF_MVVM_Test.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WPF_MVVM_Test"
+        xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
+        mc:Ignorable="d"
+        Title="MVVM 登录示例" Height="350" Width="400">
+    
+    <!-- 
+    DataContext设置：
+    为什么在这里设置DataContext：
+    1. 建立View和ViewModel的连接
+    2. 使整个窗口的所有控件都能访问到ViewModel
+    3. 支持设计时数据绑定智能提示
+    4. 遵循MVVM模式的标准做法
+    -->
+    <Window.DataContext>
+        <vm:MainWindowViewModel/>
+    </Window.DataContext>
+    
+    <!-- 
+    主要布局容器：Grid
+    为什么使用Grid：
+    1. 提供灵活的行列布局
+    2. 支持自适应尺寸
+    3. 便于控件的精确定位
+    Margin="20"：为整个界面添加内边距，让界面看起来不那么紧凑
+    -->
+    <Grid Margin="20">
+        <!-- 
+        行定义：定义Grid的行结构
+        为什么这样定义行：
+        1. Auto：根据内容自动调整高度
+        2. 数字：固定高度，用于间距
+        3. *：占用剩余空间
+        这样的设计让界面元素有合适的间距，提升用户体验
+        -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- 标题行 -->
+            <RowDefinition Height="20"/>    <!-- 间距 -->
+            <RowDefinition Height="Auto"/>  <!-- 用户名输入行 -->
+            <RowDefinition Height="20"/>    <!-- 间距 -->
+            <RowDefinition Height="Auto"/>  <!-- 密码输入行 -->
+            <RowDefinition Height="20"/>    <!-- 间距 -->
+            <RowDefinition Height="Auto"/>  <!-- 登录按钮行 -->
+            <RowDefinition Height="*"/>     <!-- 弹性空间 -->
+            <RowDefinition Height="Auto"/>  <!-- 消息显示行 -->
+        </Grid.RowDefinitions>
+        
+        <!-- 
+        标题文本块
+        FontSize="20" FontWeight="Bold"：设置标题样式
+        HorizontalAlignment="Center"：水平居中对齐
+        -->
+        <TextBlock Grid.Row="0" 
+                   Text="用户登录" 
+                   FontSize="20" 
+                   FontWeight="Bold" 
+                   HorizontalAlignment="Center"/>
+        
+        <!-- 
+        用户名输入区域
+        为什么使用StackPanel：
+        1. 水平排列标签和输入框
+        2. 自动调整子元素位置
+        3. 简化布局代码
+        -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal">
+            <!-- 
+            用户名标签
+            Width="60"：固定宽度，保证对齐美观
+            VerticalAlignment="Center"：垂直居中，与输入框对齐
+            -->
+            <TextBlock Text="用户名:" Width="60" VerticalAlignment="Center"/>
+            
+            <!-- 
+            用户名输入框
+            数据绑定说明：Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
+            1. Binding UserName：绑定到ViewModel的UserName属性
+            2. UpdateSourceTrigger=PropertyChanged：实时更新，每次输入都会触发属性更新
+            3. 双向绑定：用户输入会更新ViewModel，ViewModel变化会更新界面
+            Width="200" Height="25"：设置合适的尺寸
+            -->
+            <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" 
+                     Width="200" 
+                     Height="25"/>
+        </StackPanel>
+        
+        <!-- 
+        密码输入区域
+        布局结构与用户名区域相同
+        -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal">
+            <TextBlock Text="密码:" Width="60" VerticalAlignment="Center"/>
+            
+            <!-- 
+            密码输入框
+            为什么使用PasswordBox而不是TextBox：
+            1. 自动隐藏输入内容（显示为*号）
+            2. 提供密码输入的安全性
+            3. 符合用户界面设计规范
+            
+            注意：PasswordBox的Password属性不支持直接数据绑定
+            需要在代码后置文件中处理PasswordChanged事件
+            x:Name="PasswordBox"：给控件命名，便于在代码中访问
+            -->
+            <PasswordBox x:Name="PasswordBox" Width="200" Height="25"/>
+        </StackPanel>
+        
+        <!-- 
+        登录按钮
+        Command绑定说明：Command="{Binding LoginCommand}"
+        1. 绑定到ViewModel的LoginCommand属性
+        2. 实现MVVM模式的命令绑定
+        3. 避免在View的代码后置文件中处理点击事件
+        4. 支持命令的启用/禁用状态管理
+        
+        x:Name="LoginButton"：为按钮添加唯一名称，便于代码中引用
+        HorizontalAlignment="Center"：按钮居中显示
+        Width="100" Height="30"：设置按钮大小
+        -->
+        <Button x:Name="LoginButton"
+                Grid.Row="6" 
+                Content="登录" 
+                Command="{Binding LoginCommand}" 
+                Width="100" 
+                Height="30" 
+                HorizontalAlignment="Center"/>
+        
+        <!-- 
+        消息显示区域
+        数据绑定说明：Text="{Binding Message}"
+        1. 绑定到ViewModel的Message属性
+        2. 显示登录结果或错误信息
+        3. 单向绑定：只从ViewModel读取数据到界面
+        
+        样式设置：
+        FontSize="14"：合适的字体大小
+        Foreground="Red"：红色字体，突出显示消息
+        HorizontalAlignment="Center"：居中显示
+        TextWrapping="Wrap"：自动换行，防止文本过长被截断
+        -->
+        <TextBlock Grid.Row="8" 
+                   Text="{Binding Message}" 
+                   FontSize="14" 
+                   Foreground="Red" 
+                   HorizontalAlignment="Center" 
+                   TextWrapping="Wrap"/>
+    </Grid>
+</Window>
