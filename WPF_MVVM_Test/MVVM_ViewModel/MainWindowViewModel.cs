@@ -1,112 +1,455 @@
-using System;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
+using System.Threading.Tasks;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
     /// <summary>
-    /// 主窗口的ViewModel - MVVM模式中的ViewModel层
-    /// 作用：
-    /// 1. 作为View和Model之间的桥梁
-    /// 2. 处理所有的业务逻辑（登录验证）
-    /// 3. 管理界面状态和用户交互
-    /// 4. 提供数据绑定的属性和命令
-    /// 为什么继承BaseViewModel：
-    /// 1. 获得属性变更通知功能
-    /// 2. 支持WPF的数据绑定机制
-    /// 3. 使用基类提供的SetProperty和CreateCommand方法减少重复代码
+    /// 主窗口的ViewModel - MVVM模式中的ViewModel层，登录界面的"大脑"
+    ///
+    /// 🎯 这个类的作用（用餐厅例子理解）：
+    /// 想象一个餐厅：
+    /// - View（界面）= 餐厅的前台，客人看到的菜单、收银台
+    /// - Model（数据）= 后厨的食材、菜谱
+    /// - ViewModel（这个类）= 服务员，连接前台和后厨
+    ///
+    /// 服务员（ViewModel）的工作：
+    /// 1. 接收客人订单（用户输入用户名密码）
+    /// 2. 检查菜品是否可做（验证输入是否有效）
+    /// 3. 传达给后厨（调用业务逻辑）
+    /// 4. 把结果告诉客人（显示登录成功或失败）
+    ///
+    /// 🔧 具体技术职责：
+    /// 1. 作为View和Model之间的桥梁 - 连接界面和数据
+    /// 2. 处理所有的业务逻辑（登录验证） - 决定什么时候做什么
+    /// 3. 管理界面状态和用户交互 - 控制按钮是否可点击等
+    /// 4. 提供数据绑定的属性和命令 - 让界面能够自动更新
+    ///
+    /// 🎉 为什么继承BaseViewModel？
+    /// 就像员工入职要接受公司培训一样：
+    /// 1. 获得属性变更通知功能 - 学会如何与界面沟通
+    /// 2. 支持WPF的数据绑定机制 - 掌握公司的工作流程
+    /// 3. 使用基类提供的工具方法 - 使用公司提供的办公软件
+    /// 4. 遵循统一的代码规范 - 按照公司标准工作
     /// </summary>
     public class MainWindowViewModel : BaseViewModel
     {
         // 私有字段：存储Account模型实例
+        // 🎯 为什么用私有字段？
+        // 就像个人钱包，只有自己能直接碰，别人要用钱得通过你（属性）
+        // 这样可以控制数据的访问和修改，确保数据安全
         private Account _currentAccount;
-        
+
         // 私有字段：存储消息文本
+        // 🎯 为什么初始化为string.Empty？
+        // 避免null值，防止界面显示时出现异常
+        // 就像准备一个空盒子，总比没有盒子好
         private string _message = string.Empty;
 
         /// <summary>
-        /// 构造函数：初始化ViewModel
-        /// 优化说明：使用基类的CreateCommand方法创建命令，代码更简洁
+        /// 构造函数：初始化ViewModel - 这是ViewModel的"出生证明"
+        ///
+        /// 🎯 构造函数的作用（用搬新家例子理解）：
+        /// 就像搬进新房子要做的准备工作：
+        /// 1. 准备家具（创建Account实例）
+        /// 2. 安装电器（创建LoginCommand）
+        /// 3. 确保一切就绪，可以正常生活（ViewModel可以正常工作）
+        ///
+        /// 🔧 为什么在这里初始化？
+        /// - 确保ViewModel一创建就有完整的功能
+        /// - 避免后续使用时出现null引用异常
+        /// - 遵循"创建即可用"的设计原则
+        ///
+        /// 📝 初始化内容解释：
+        /// - new Account()：创建一个空的用户账户对象
+        /// - CreateCommand()：使用基类提供的便利方法创建命令
         /// </summary>
         public MainWindowViewModel()
         {
+            // 创建一个新的Account实例，用于存储用户输入的账户信息
             _currentAccount = new Account();
+
+            // 创建登录命令，绑定执行方法和可执行判断方法
+            // ExecuteLogin：点击登录按钮时要执行的方法
+            // CanExecuteLogin：判断登录按钮是否应该启用的方法
             LoginCommand = CreateCommand(ExecuteLogin, CanExecuteLogin);
+
+            // 创建填充测试数据命令
+            // FillTestData：点击按钮时填充测试数据的方法
+            // 不需要CanExecute判断，因为这个按钮总是可以点击
+            FillTestDataCommand = CreateCommand(FillTestData);
         }
 
         /// <summary>
-        /// 用户名属性 - 优化后使用更直接的方式
+        /// 用户名属性 - 界面和数据之间的"传话筒"
+        ///
+        /// 🎯 这个属性的作用（用快递例子理解）：
+        /// 就像快递代收点：
+        /// - get：有人问"用户名是什么？"，我去Account里查一下告诉你
+        /// - set：有人说"用户名改成XXX"，我先检查是否真的变了，再更新并通知大家
+        ///
+        /// 🔧 为什么要这样设计？
+        /// 1. 封装性：外界不能直接访问_currentAccount，必须通过这个属性
+        /// 2. 数据绑定：界面的TextBox可以直接绑定到这个属性
+        /// 3. 自动通知：值变化时自动通知界面更新
+        /// 4. 性能优化：相同值不会触发不必要的更新
+        ///
+        /// 📝 工作流程：
+        /// 用户在界面输入 → set方法被调用 → 检查值是否变化 → 更新数据 → 通知界面
         /// </summary>
         public string UserName
         {
+            // get访问器：当有人读取UserName属性时，返回Account中的AccountName
             get => _currentAccount.AccountName;
             set
             {
+                // 性能优化：只有当新值与当前值不同时才进行更新
+                // 这样避免了不必要的UI刷新和事件触发
                 if (_currentAccount.AccountName != value)
                 {
+                    // 更新Account中的实际数据
                     _currentAccount.AccountName = value;
+                    // 通知所有绑定到这个属性的UI控件：数据变了，请更新显示！
                     OnPropertyChanged();
                 }
             }
         }
 
         /// <summary>
-        /// 密码属性 - 优化后使用更直接的方式
+        /// 密码属性 - 与用户名属性类似的"传话筒"，但更注重安全
+        ///
+        /// 🎯 这个属性的特殊之处：
+        /// 密码比用户名更敏感，但在这个示例中处理方式相同
+        /// 在实际项目中，密码通常需要：
+        /// - 加密存储（不以明文保存）
+        /// - 特殊的验证规则（长度、复杂度等）
+        /// - 安全的传输方式
+        ///
+        /// 🔧 当前的设计：
+        /// 与UserName属性完全相同的模式：
+        /// 1. 封装访问Account中的密码数据
+        /// 2. 提供数据绑定支持
+        /// 3. 自动通知界面更新
+        /// 4. 性能优化（避免重复更新）
+        ///
+        /// ⚠️ 注意：这只是演示代码
+        /// 生产环境中密码处理会更复杂和安全
         /// </summary>
         public string Password
         {
+            // 返回Account中存储的密码
             get => _currentAccount.AccountPwd;
             set
             {
+                // 同样的优化：只有值真正改变时才更新
                 if (_currentAccount.AccountPwd != value)
                 {
+                    // 更新Account中的密码数据
                     _currentAccount.AccountPwd = value;
+                    // 通知界面：密码数据变了！
                     OnPropertyChanged();
                 }
             }
         }
 
         /// <summary>
-        /// 消息属性 - 使用基类的SetProperty方法
-        /// 优化说明：
-        /// 1. 使用SetProperty方法，自动处理值比较和属性通知
-        /// 2. 代码更简洁，逻辑更清晰
+        /// 消息属性 - 使用基类的SetProperty方法，展示更优雅的写法
+        ///
+        /// 🎯 这个属性的作用：
+        /// 就像手机的通知栏，用来显示各种提示信息：
+        /// - "登录成功！欢迎XXX"
+        /// - "用户名或密码错误"
+        /// - 其他系统消息
+        ///
+        /// 🔧 为什么用SetProperty而不是手动实现？
+        /// 对比两种写法：
+        ///
+        /// 手动方式（像UserName那样）：
+        /// set {
+        ///     if (_message != value) {
+        ///         _message = value;
+        ///         OnPropertyChanged();
+        ///     }
+        /// }
+        ///
+        /// 使用SetProperty（当前方式）：
+        /// set => SetProperty(ref _message, value);
+        ///
+        /// 🎉 SetProperty的优势：
+        /// 1. 代码更简洁：一行搞定所有逻辑
+        /// 2. 不易出错：不会忘记调用OnPropertyChanged
+        /// 3. 统一标准：所有属性都用同样的方式
+        /// 4. 自动优化：基类已经处理了性能优化
         /// </summary>
         public string Message
         {
             get => _message;
+            // 使用基类提供的SetProperty方法，自动处理所有细节
+            // ref _message：传递字段的引用，让SetProperty能直接修改它
+            // value：新的属性值
             set => SetProperty(ref _message, value);
         }
 
         /// <summary>
-        /// 登录命令 - 使用基类创建
+        /// 登录命令 - 连接界面按钮和业务逻辑的"桥梁"
+        ///
+        /// 🎯 什么是Command？（初学者必读）
+        /// 在WPF中，Command是一种特殊的设计模式：
+        /// - 传统方式：按钮点击 → 直接执行代码
+        /// - Command方式：按钮点击 → 触发Command → 执行ViewModel中的方法
+        ///
+        /// 🔧 Command的优势：
+        /// 1. 业务逻辑集中在ViewModel中，不在界面代码里
+        /// 2. 支持自动启用/禁用（按钮灰化）
+        /// 3. 可以绑定到多个控件（按钮、菜单项等）
+        /// 4. 便于单元测试和维护
+        ///
+        /// 📝 这个LoginCommand的工作流程：
+        /// 用户点击登录按钮 → WPF检查CanExecuteLogin → 如果返回true则调用ExecuteLogin
         /// </summary>
         public ICommand LoginCommand { get; }
 
         /// <summary>
-        /// 判断登录命令是否可执行
-        /// 优化说明：添加命令可执行性验证，提升用户体验
+        /// 填充测试数据命令 - 开发调试用的便利功能
+        ///
+        /// 🎯 这个命令的作用：
+        /// 点击按钮后自动填入测试用的用户名和密码，方便开发和测试
+        /// 就像浏览器的"记住密码"功能，但这个是专门用于开发测试的
+        ///
+        /// 🔧 为什么需要这个功能？
+        /// 1. 开发时不用每次都手动输入测试数据
+        /// 2. 提高测试效率
+        /// 3. 避免输入错误
+        /// 4. 方便演示功能
+        /// </summary>
+        public ICommand FillTestDataCommand { get; }
+
+        /// <summary>
+        /// 判断登录命令是否可执行 - 按钮的"智能开关"
+        ///
+        /// 🎯 这个方法的作用（用电梯例子理解）：
+        /// 就像电梯的楼层按钮：
+        /// - 电梯在1楼时，1楼按钮是灰的（不可按）
+        /// - 电梯在其他楼层时，1楼按钮是亮的（可以按）
+        ///
+        /// 这个方法决定登录按钮什么时候可以点击：
+        /// - 用户名和密码都填了 → 按钮亮起，可以点击
+        /// - 有任何一个没填 → 按钮变灰，不能点击
+        ///
+        /// 🔧 技术细节：
+        /// - WPF会自动调用这个方法来决定按钮状态
+        /// - 当UserName或Password属性变化时，按钮状态会自动更新
+        /// - 这提供了很好的用户体验，用户一看就知道能不能点击
+        ///
+        /// 🎉 用户体验提升：
+        /// 用户不用试着点击按钮才知道能不能登录，界面直接告诉他们！
         /// </summary>
         private bool CanExecuteLogin()
         {
+            // 检查用户名和密码是否都不为空
+            // !string.IsNullOrEmpty() 表示"不是null也不是空字符串"
             return !string.IsNullOrEmpty(UserName) && !string.IsNullOrEmpty(Password);
         }
 
         /// <summary>
-        /// 执行登录的方法 - 优化后的业务逻辑
+        /// 执行登录的方法 - 真正的业务逻辑处理中心
+        ///
+        /// 🎯 这个方法的作用（用银行ATM例子理解）：
+        /// 就像ATM机的验证过程：
+        /// 1. 接收用户输入的卡号和密码（UserName和Password）
+        /// 2. 与银行数据库核对（这里简化为硬编码验证）
+        /// 3. 返回结果给用户（设置Message属性显示结果）
+        ///
+        /// 🔧 当前的简化逻辑：
+        /// - 用户名是"admin"且密码是"123456" → 登录成功
+        /// - 其他任何组合 → 登录失败
+        ///
+        /// 🚀 在实际项目中，这里会：
+        /// 1. 调用Web API验证用户身份
+        /// 2. 处理网络异常和超时
+        /// 3. 保存登录状态和用户信息
+        /// 4. 跳转到主界面
+        /// 5. 记录登录日志
+        ///
+        /// 📝 为什么不需要再次验证输入？
+        /// 因为有CanExecuteLogin方法把关，只有输入完整时这个方法才会被调用
+        /// 这是Command模式的优势：职责分离，逻辑清晰
         /// </summary>
-        private void ExecuteLogin()
+        private async void ExecuteLogin()
         {
-            // 由于有CanExecuteLogin方法，这里不需要再次验证输入
-            // 直接执行业务逻辑
-            if (UserName == "admin" && Password == "123456")
+            // // 执行登录验证逻辑
+            // // 注意：这里是演示代码，实际项目中会调用API或数据库
+            // if (UserName == "admin" && Password == "123456")
+            // {
+            //     // 登录成功：设置欢迎消息
+            //     // $"" 是字符串插值语法，可以在字符串中嵌入变量
+            //     Message = $"登录成功！欢迎 {UserName}";
+            // }
+            // else
+            // {
+            //     // 登录失败：显示错误信息
+            //     Message = "用户名或密码错误";
+            // }
+
+
+            // 第一步：验证输入
+            if (string.IsNullOrWhiteSpace(UserName))
             {
-                Message = $"登录成功！欢迎 {UserName}";
+                MessageBox.Show("请输入用户名！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
             }
-            else
+
+            if (string.IsNullOrWhiteSpace(Password))
             {
-                Message = "用户名或密码错误";
+                MessageBox.Show("请输入密码！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+
+                // 第三步：调用登录方法
+                bool loginSuccess = await DoLoginAsync(UserName, Password);
+
+                // 第四步：处理登录结果
+                if (loginSuccess)
+                {
+                    MessageBox.Show("登录成功！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                    // 这里可以跳转到主页面或关闭登录窗口
+                }
+                else
+                {
+                    MessageBox.Show("登录失败，请检查用户名和密码！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                // 第五步：处理异常
+                MessageBox.Show($"登录时发生错误：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            // 注意：Message属性的变化会自动通知界面更新
+            // 用户立即就能看到登录结果，无需手动刷新界面
+        }
+
+        /// <summary>
+        /// 填充测试数据的方法 - 开发调试的便利功能
+        ///
+        /// 🎯 这个方法的作用（用遥控器例子理解）：
+        /// 就像电视遥控器的"一键回到上次频道"功能：
+        /// - 不用重新输入频道号
+        /// - 一键就能切换到常用频道
+        /// - 提高使用效率
+        ///
+        /// 🔧 具体功能：
+        /// 1. 自动填入测试用的用户名：admin
+        /// 2. 自动填入测试用的密码：123456
+        /// 3. 清空之前的消息提示
+        /// 4. 触发属性变更通知，界面自动更新
+        ///
+        /// 📝 开发时的好处：
+        /// - 不用每次都手动输入测试数据
+        /// - 避免输入错误
+        /// - 提高开发和测试效率
+        /// - 方便演示功能给别人看
+        /// </summary>
+        private void FillTestData()
+        {
+            // 填入测试用户名
+            UserName = "admin";
+
+            // 填入测试密码
+            Password = "123456";
+
+            // 清空消息提示
+            Message = "已填入测试数据，可以点击登录按钮进行测试";
+
+            // 注意：由于UserName和Password属性都有PropertyChanged通知
+            // 界面上的文本框会自动显示这些值，不需要手动刷新界面
+        }
+
+        /// <summary>
+        /// 执行登录的异步方法 - 这是核心的HTTP请求部分
+        /// </summary>
+        /// <param name="username">用户名</param>
+        /// <param name="password">密码</param>
+        /// <returns>登录是否成功</returns>
+        private async Task<bool> DoLoginAsync(string username, string password)
+        {
+            // 创建HttpClient - 用于发送HTTP请求
+            using var httpClient = new HttpClient();
+
+            try
+            {
+                // 第一步：准备要发送的数据（匹配你的API格式）
+                var loginData = new
+                {
+                    userName = username,    // 用户名
+                    userPwd = password      // 密码
+                };
+
+                // 第二步：将数据转换为JSON格式
+                string jsonString = JsonSerializer.Serialize(loginData);
+
+                // 第三步：创建HTTP请求内容
+                var content = new StringContent(
+                    jsonString,                    // JSON字符串
+                    Encoding.UTF8,                 // 编码格式
+                    "application/json"             // 内容类型
+                );
+
+                // 第四步：发送POST请求到你的API
+                var response = await httpClient.PostAsync("http://8.140.51.34:44394/api/app/user-login-async/login", content);
+
+                // 第五步：检查响应状态
+                if (response.IsSuccessStatusCode)
+                {
+                    // 登录成功，读取返回的内容
+                    string responseContent = await response.Content.ReadAsStringAsync();
+
+                    // 显示服务器返回的详细信息（用于调试）
+                    MessageBox.Show($"服务器返回：{responseContent}", "调试信息", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                    // 这里可以解析返回的Token等信息
+                    // 例如：var result = JsonSerializer.Deserialize<LoginResult>(responseContent);
+
+                    return true;  // 返回成功
+                }
+                else
+                {
+                    // 登录失败，读取错误信息
+                    string errorContent = await response.Content.ReadAsStringAsync();
+
+                    // 显示详细的错误信息
+                    MessageBox.Show($"登录失败！\n状态码：{response.StatusCode}\n错误信息：{errorContent}",
+                                  "登录失败", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                    return false; // 返回失败
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                // 网络请求异常（比如服务器无法连接）
+                throw new Exception($"网络请求失败：{ex.Message}");
+            }
+            catch (TaskCanceledException)
+            {
+                // 请求超时
+                throw new Exception("请求超时，请检查网络连接");
+            }
+            catch (Exception ex)
+            {
+                // 其他异常
+                throw new Exception($"登录过程中发生未知错误：{ex.Message}");
             }
         }
+
+
+
+
     }
 }
