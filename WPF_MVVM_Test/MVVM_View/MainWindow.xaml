@@ -7,11 +7,11 @@
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="MVVM 登录示例"
-        Height="600"
-        Width="450"
+        Title="MVVM 管理系统"
+        Height="700"
+        Width="1000"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanMinimize"
+        ResizeMode="CanResize"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
         TextElement.FontWeight="Regular"
         TextElement.FontSize="13"
@@ -20,88 +20,374 @@
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{DynamicResource MaterialDesignFont}">
 
-    <!-- 注释掉XAML中的DataContext设置，改在代码后置中设置 -->
-    <!--
+    <!-- 设置DataContext -->
     <Window.DataContext>
         <vm:MainWindowViewModel/>
     </Window.DataContext>
-    -->
+
+    <!-- 添加转换器资源 -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <local:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+    </Window.Resources>
 
     <Grid>
-        <!-- 登录卡片 -->
-        <materialDesign:Card
-            Width="380"
-            Height="500"
-            Margin="20"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center">
+        <!-- 登录页面 - 当IsLoggedIn为false时显示 -->
+        <Grid Visibility="{Binding IsLoggedIn, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+            <materialDesign:Card
+                Width="380"
+                Height="500"
+                Margin="20"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center">
 
-            <!-- 卡片内容区域 -->
-            <StackPanel Margin="30">
-                <!-- 标题 -->
-                <TextBlock
-                    Text="用户登录"
-                    FontSize="24"
-                    FontWeight="Bold"
-                    HorizontalAlignment="Center"
-                    Margin="0,0,0,30"/>
-
-                <!-- 用户名区域 -->
-                <StackPanel Margin="0,0,0,20">
+                <!-- 卡片内容区域 -->
+                <StackPanel Margin="30">
+                    <!-- 标题 -->
                     <TextBlock
-                        Text="账号"
-                        FontSize="14"
-                        Margin="0,0,0,5"
-                        Foreground="#666"/>
-                    <TextBox
-                        Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                        materialDesign:HintAssist.Hint="请输入用户名"
-                        Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
-                        FontSize="16"
-                        Height="50"/>
+                        Text="用户登录"
+                        FontSize="24"
+                        FontWeight="Bold"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,30"/>
+
+                    <!-- 用户名区域 -->
+                    <StackPanel Margin="0,0,0,20">
+                        <TextBlock
+                            Text="账号"
+                            FontSize="14"
+                            Margin="0,0,0,5"
+                            Foreground="#666"/>
+                        <TextBox
+                            Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                            materialDesign:HintAssist.Hint="请输入用户名"
+                            Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
+                            FontSize="16"
+                            Height="50"/>
+                    </StackPanel>
+
+                    <!-- 密码区域 -->
+                    <StackPanel Margin="0,0,0,30">
+                        <TextBlock
+                            Text="密码"
+                            FontSize="14"
+                            Margin="0,0,0,5"
+                            Foreground="#666"/>
+                        <PasswordBox x:Name="PasswordBox"
+                                     Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
+                                     materialDesign:HintAssist.Hint="请输入密码"
+                                     FontSize="16"
+                                     Height="50"/>
+                    </StackPanel>
+
+                    <!-- 填充测试数据按钮 -->
+                    <Button Command="{Binding FillTestDataCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="填充测试数据"
+                            Height="40"
+                            FontSize="14"
+                            Margin="0,0,0,10"
+                            Cursor="Hand"/>
+
+                    <!-- 登录按钮 -->
+                    <Button Command="{Binding LoginCommand}"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Content="登录"
+                            Height="40"
+                            FontSize="16"
+                            Foreground="White"
+                            Cursor="Hand"/>
+
+                    <!-- 消息显示区域 -->
+                    <TextBlock Text="{Binding Message}"
+                               FontSize="14"
+                               Margin="0,20,0,0"
+                               HorizontalAlignment="Center"
+                               Foreground="Red"
+                               TextWrapping="Wrap"/>
+                    <!-- 移除了有问题的Visibility转换器 -->
                 </StackPanel>
+            </materialDesign:Card>
+        </Grid>
 
-                <!-- 密码区域 -->
-                <StackPanel Margin="0,0,0,30">
-                    <TextBlock
-                        Text="密码"
-                        FontSize="14"
-                        Margin="0,0,0,5"
-                        Foreground="#666"/>
-                    <PasswordBox x:Name="PasswordBox"
-                        Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
-                        materialDesign:HintAssist.Hint="请输入密码"
-                        FontSize="16"
-                        Height="50"/>
+        <!-- 主页面 - 当IsLoggedIn为true时显示 -->
+        <Grid Visibility="{Binding IsLoggedIn, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
+                <!-- 左侧菜单 -->
+                <ColumnDefinition Width="*"/>
+                <!-- 右侧内容 -->
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧导航菜单 -->
+            <Border Grid.Column="0"
+                    Background="#2E3440">
+                <StackPanel Margin="0,20,0,0">
+                    <!-- 系统标题 -->
+                    <TextBlock Text="管理系统"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,30"/>
+
+                    <!-- 菜单按钮 -->
+                    <Button Command="{Binding ShowHomeCommand}"
+                            Content="🏠 首页"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowUserCommand}"
+                            Content="👥 用户管理"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowSettingsCommand}"
+                            Content="⚙️ 系统设置"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
+
+                    <!-- 底部退出按钮 -->
+                    <Button Command="{Binding LogoutCommand}"
+                            Content="🚪 退出登录"
+                            Height="40"
+                            FontSize="14"
+                            Foreground="#BF616A"
+                            Background="Transparent"
+                            BorderBrush="#BF616A"
+                            BorderThickness="1"
+                            HorizontalAlignment="Stretch"
+                            Margin="10,50,10,10"
+                            Cursor="Hand"/>
                 </StackPanel>
+            </Border>
 
-                <!-- 填充测试数据按钮 -->
-                <Button Command="{Binding FillTestDataCommand}"
-                        Style="{StaticResource MaterialDesignOutlinedButton}"
-                        Content="填充测试数据"
-                        Height="40"
-                        FontSize="14"
-                        Margin="0,0,0,10"
-                        Cursor="Hand"/>
+            <!-- 右侧内容区域 -->
+            <Grid Grid.Column="1"
+                  Background="#F5F5F5">
+                <!-- 顶部标题栏 -->
+                <Border Height="60"
+                        VerticalAlignment="Top"
+                        Background="White">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="20,0">
+                        <TextBlock Text="{Binding CurrentPage}"
+                                   FontSize="20"
+                                   FontWeight="Bold"/>
+                        <TextBlock Text=" - 欢迎使用管理系统"
+                                   FontSize="14"
+                                   VerticalAlignment="Bottom"
+                                   Margin="10,0,0,2"/>
+                    </StackPanel>
+                </Border>
 
-                <!-- 登录按钮 -->
-                <Button Command="{Binding LoginCommand}"
-                        Style="{StaticResource MaterialDesignRaisedButton}"
-                        Content="登录"
-                        Height="40"
-                        FontSize="16"
-                        Foreground="White"
-                        Cursor="Hand"/>
+                <!-- 内容区域 -->
+                <ScrollViewer Margin="0,60,0,0"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
 
-                <!-- 消息显示区域 -->
-                <TextBlock Text="{Binding Message}"
-                          FontSize="14"
-                          Margin="0,20,0,0"
-                          HorizontalAlignment="Center"
-                          Foreground="Red"
-                          TextWrapping="Wrap"/>
-                          <!-- 移除了有问题的Visibility转换器 -->
-            </StackPanel>
-        </materialDesign:Card>
+                        <!-- 首页内容 -->
+                        <Border Background="White"
+                                CornerRadius="5"
+                                Padding="20"
+                                Margin="0,0,0,20"
+                                Visibility="{Binding IsHomePageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="🎉 欢迎使用管理系统"
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,10"/>
+                                <TextBlock Text="这是系统首页，您可以在这里查看系统概况和重要信息。"
+                                           FontSize="14"
+                                           Margin="0,0,0,20"/>
+
+                                <UniformGrid Columns="3"
+                                             Margin="0,10,0,0">
+                                    <Border Background="#4CAF50"
+                                            CornerRadius="5"
+                                            Margin="0,0,10,0"
+                                            Padding="15">
+                                        <StackPanel>
+                                            <TextBlock Text="📊 数据统计"
+                                                       FontSize="16"
+                                                       FontWeight="Bold"
+                                                       Foreground="White"/>
+                                            <TextBlock Text="总用户: 1,234"
+                                                       FontSize="14"
+                                                       Foreground="White"
+                                                       Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#2196F3"
+                                            CornerRadius="5"
+                                            Margin="5,0"
+                                            Padding="15">
+                                        <StackPanel>
+                                            <TextBlock Text="🔔 系统通知"
+                                                       FontSize="16"
+                                                       FontWeight="Bold"
+                                                       Foreground="White"/>
+                                            <TextBlock Text="新消息: 5条"
+                                                       FontSize="14"
+                                                       Foreground="White"
+                                                       Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#FF9800"
+                                            CornerRadius="5"
+                                            Margin="10,0,0,0"
+                                            Padding="15">
+                                        <StackPanel>
+                                            <TextBlock Text="⚡ 系统状态"
+                                                       FontSize="16"
+                                                       FontWeight="Bold"
+                                                       Foreground="White"/>
+                                            <TextBlock Text="运行正常"
+                                                       FontSize="14"
+                                                       Foreground="White"
+                                                       Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 用户管理内容 -->
+                        <Border Background="White"
+                                CornerRadius="5"
+                                Padding="20"
+                                Margin="0,0,0,20"
+                                Visibility="{Binding IsUserPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <!-- 页面标题和工具栏 -->
+                                <Grid Margin="0,0,0,20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0"
+                                                Orientation="Horizontal">
+                                        <TextBlock Text="👥 用户管理"
+                                                   FontSize="20"
+                                                   FontWeight="Bold"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="管理系统用户信息"
+                                                   FontSize="14"
+                                                   Foreground="Gray"
+                                                   VerticalAlignment="Center"
+                                                   Margin="15,0,0,0"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal">
+                                        <Button Content="➕ 添加用户"
+                                                Background="#4CAF50"
+                                                Foreground="White"
+                                                BorderThickness="0"
+                                                Padding="15,8"
+                                                Margin="0,0,10,0"
+                                                Cursor="Hand"/>
+                                        <Button Content="🔄 刷新"
+                                                Background="#2196F3"
+                                                Foreground="White"
+                                                BorderThickness="0"
+                                                Padding="15,8"
+                                                Cursor="Hand"
+                                                Command="{Binding RefreshUsersCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- 用户列表 -->
+                                <DataGrid AutoGenerateColumns="False"
+                                          ItemsSource="{Binding Users}"
+                                          CanUserAddRows="False"
+                                          CanUserDeleteRows="False"
+                                          IsReadOnly="True"
+                                          GridLinesVisibility="Horizontal"
+                                          HeadersVisibility="Column"
+                                          Background="White"
+                                          RowBackground="White"
+                                          AlternatingRowBackground="#F8F9FA"
+                                          BorderThickness="1"
+                                          BorderBrush="#E0E0E0"
+                                          Height="400">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="用户ID"
+                                                            Binding="{Binding Id}"
+                                                            Width="120"/>
+                                        <DataGridTextColumn Header="用户名"
+                                                            Binding="{Binding UserName}"
+                                                            Width="120"/>
+                                        <DataGridTextColumn Header="邮箱"
+                                                            Binding="{Binding UserEmail}"
+                                                            Width="200"/>
+                                        <DataGridTextColumn Header="手机号"
+                                                            Binding="{Binding UserPhone}"
+                                                            Width="130"/>
+                                        <DataGridTextColumn Header="性别"
+                                                            Binding="{Binding UserSexText}"
+                                                            Width="80"/>
+                                        <DataGridTextColumn Header="角色"
+                                                            Binding="{Binding RoleNameText}"
+                                                            Width="*"/>
+                                        <DataGridTemplateColumn Header="操作"
+                                                                Width="150">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal"
+                                                                HorizontalAlignment="Center">
+                                                        <Button Content="编辑"
+                                                                Background="#FF9800"
+                                                                Foreground="White"
+                                                                BorderThickness="0"
+                                                                Padding="8,4"
+                                                                Margin="0,0,5,0"
+                                                                FontSize="12"
+                                                                Cursor="Hand"/>
+                                                        <Button Content="删除"
+                                                                Background="#F44336"
+                                                                Foreground="White"
+                                                                BorderThickness="0"
+                                                                Padding="8,4"
+                                                                FontSize="12"
+                                                                Cursor="Hand"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

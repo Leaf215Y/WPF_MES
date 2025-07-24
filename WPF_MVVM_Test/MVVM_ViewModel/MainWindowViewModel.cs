@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System;
+using System.Collections.ObjectModel;
+using WPF_MVVM_Test.Services;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -74,6 +76,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 创建一个新的Account实例，用于存储用户输入的账户信息
             _currentAccount = new Account();
 
+            // 初始化用户列表
+            Users = new ObservableCollection<User>();
+
+            // 初始化用户API服务
+            _userService = new UserService();
+
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
             // CanExecuteLogin：判断登录按钮是否应该启用的方法
@@ -83,6 +91,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // FillTestData：点击按钮时填充测试数据的方法
             // 不需要CanExecute判断，因为这个按钮总是可以点击
             FillTestDataCommand = CreateCommand(FillTestData);
+
+            // 创建主页面菜单命令 - 超级简单的一行代码实现
+            ShowHomeCommand = CreateCommand(() => CurrentPage = "首页");
+            ShowUserCommand = CreateCommand(() => CurrentPage = "用户管理");
+            ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
+            LogoutCommand = CreateCommand(ExecuteLogout);
+
+            // 创建刷新用户列表命令
+            RefreshUsersCommand = CreateCommand(LoadUsersFromApi);
+
+            // 初始化时加载真实API数据
+            LoadUsersFromApi();
         }
 
         /// <summary>
@@ -230,6 +250,71 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand FillTestDataCommand { get; }
 
         /// <summary>
+        /// 是否已登录 - 控制显示登录页还是主页
+        /// true: 显示主页面
+        /// false: 显示登录页面
+        /// </summary>
+        private bool _isLoggedIn = false;
+        public bool IsLoggedIn
+        {
+            get => _isLoggedIn;
+            set => SetProperty(ref _isLoggedIn, value);
+        }
+
+        /// <summary>
+        /// 当前选中的页面 - 控制右侧显示什么内容
+        /// 默认显示首页
+        /// </summary>
+        private string _currentPage = "首页";
+        public string CurrentPage
+        {
+            get => _currentPage;
+            set
+            {
+                SetProperty(ref _currentPage, value);
+                // 通知页面可见性属性更新
+                OnPropertyChanged(nameof(IsHomePageVisible));
+                OnPropertyChanged(nameof(IsUserPageVisible));
+            }
+        }
+
+        /// <summary>
+        /// 主页面菜单命令 - 超级简单的实现
+        /// </summary>
+        public ICommand ShowHomeCommand { get; }
+        public ICommand ShowUserCommand { get; }
+        public ICommand ShowSettingsCommand { get; }
+        public ICommand LogoutCommand { get; }
+
+        /// <summary>
+        /// 用户列表 - 用于用户管理页面显示
+        /// 使用ObservableCollection自动通知界面更新
+        /// </summary>
+        public ObservableCollection<User> Users { get; }
+
+        /// <summary>
+        /// 用户API服务
+        /// </summary>
+        private readonly UserService _userService;
+
+        /// <summary>
+        /// 刷新用户列表命令
+        /// </summary>
+        public ICommand RefreshUsersCommand { get; }
+
+        /// <summary>
+        /// 首页是否可见
+        /// </summary>
+        public bool IsHomePageVisible => CurrentPage == "首页";
+
+        /// <summary>
+        /// 用户管理页面是否可见
+        /// </summary>
+        public bool IsUserPageVisible => CurrentPage == "用户管理";
+
+
+
+        /// <summary>
         /// 判断登录命令是否可执行 - 按钮的"智能开关"
         ///
         /// 🎯 这个方法的作用（用电梯例子理解）：
@@ -319,8 +404,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 第四步：处理登录结果
                 if (loginSuccess)
                 {
-                    MessageBox.Show("登录成功！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-                    // 这里可以跳转到主页面或关闭登录窗口
+                    // 🎯 关键修改：登录成功后切换到主页面
+                    IsLoggedIn = true;
+                    CurrentPage = "首页";
+                    Message = "登录成功！欢迎使用系统";
                 }
                 else
                 {
@@ -370,6 +457,152 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 注意：由于UserName和Password属性都有PropertyChanged通知
             // 界面上的文本框会自动显示这些值，不需要手动刷新界面
+        }
+
+        /// <summary>
+        /// 执行退出登录的方法 - 带确认提示的温馨功能
+        ///
+        /// 🎯 为什么要确认提示？
+        /// 1. 防止用户误操作
+        /// 2. 提升用户体验
+        /// 3. 给用户反悔的机会
+        /// 4. 符合软件设计的最佳实践
+        ///
+        /// 🔧 实现思路：
+        /// 1. 弹出确认对话框
+        /// 2. 用户点击"是"才真正退出
+        /// 3. 用户点击"否"或关闭对话框则取消操作
+        /// </summary>
+        private void ExecuteLogout()
+        {
+            // 显示确认对话框
+            // MessageBoxResult可以获取用户点击了哪个按钮
+            var result = MessageBox.Show(
+                "确定要退出登录吗？\n\n退出后将返回到登录页面，当前操作将被保存。", // 消息内容
+                "退出确认",                                                    // 标题
+                MessageBoxButton.YesNo,                                      // 按钮类型：是/否
+                MessageBoxImage.Question                                     // 图标类型：问号
+            );
+
+            // 判断用户的选择
+            if (result == MessageBoxResult.Yes)
+            {
+                // 用户确认退出，执行退出操作
+                IsLoggedIn = false;
+                CurrentPage = "首页";  // 重置页面状态
+
+                // 清空敏感信息（可选）
+                UserName = "";
+                Password = "";
+                Message = "已安全退出登录";
+            }
+            // 如果用户选择"否"或关闭对话框，什么都不做，继续停留在当前页面
+        }
+
+        /// <summary>
+        /// 初始化测试数据 - 模拟从后台API获取的用户数据
+        ///
+        /// 🎯 为什么需要测试数据？
+        /// 1. 在没有真实API的情况下测试界面
+        /// 2. 验证数据绑定是否正常工作
+        /// 3. 方便开发和调试
+        /// 4. 展示界面效果
+        /// </summary>
+        private void InitializeTestData()
+        {
+            // 模拟后台返回的用户数据
+            Users.Add(new User
+            {
+                Id = "4f05ee4c-82dd-d271-3aa1-3a1afb62f7df",
+                UserName = "123",
+                UserEmail = "1831297562@qq.com",
+                UserPhone = "18838817678",
+                UserSex = true, // 男
+                RoleName = new List<string> { "呼吸内科主任", "急诊科医生", "人事主管", "用户" }
+            });
+
+            Users.Add(new User
+            {
+                Id = "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+                UserName = "admin",
+                UserEmail = "admin@hospital.com",
+                UserPhone = "13800138000",
+                UserSex = false, // 女
+                RoleName = new List<string> { "系统管理员" }
+            });
+
+            Users.Add(new User
+            {
+                Id = "b2c3d4e5-f6g7-8901-2345-678901bcdefg",
+                UserName = "doctor_wang",
+                UserEmail = "wang.doctor@hospital.com",
+                UserPhone = "13900139000",
+                UserSex = true, // 男
+                RoleName = new List<string> { "心内科医生", "主治医师" }
+            });
+
+            Users.Add(new User
+            {
+                Id = "c3d4e5f6-g7h8-9012-3456-789012cdefgh",
+                UserName = "nurse_li",
+                UserEmail = "li.nurse@hospital.com",
+                UserPhone = "13700137000",
+                UserSex = false, // 女
+                RoleName = new List<string> { "护士长", "ICU护士" }
+            });
+
+            Users.Add(new User
+            {
+                Id = "d4e5f6g7-h8i9-0123-4567-890123defghi",
+                UserName = "tech_zhang",
+                UserEmail = "zhang.tech@hospital.com",
+                UserPhone = "13600136000",
+                UserSex = null, // 测试性别为空的情况
+                RoleName = new List<string> { "技术员", "设备维护" }
+            });
+        }
+
+        /// <summary>
+        /// 从API加载用户列表
+        ///
+        /// 🎯 为什么需要这个方法？
+        /// 1. 从真实后台API获取用户数据
+        /// 2. 替换测试数据
+        /// 3. 支持刷新功能
+        /// 4. 处理API调用异常
+        /// </summary>
+        private async void LoadUsersFromApi()
+        {
+            try
+            {
+                // 显示加载状态
+                Message = "正在加载用户列表...";
+
+                // 调用API获取用户列表
+                var users = await _userService.GetUsersAsync();
+
+                // 清空现有数据
+                Users.Clear();
+
+                // 添加从API获取的用户数据
+                foreach (var user in users)
+                {
+                    Users.Add(user);
+                }
+
+                Message = $"成功加载 {users.Count} 个用户";
+            }
+            catch (Exception ex)
+            {
+                Message = $"加载用户列表失败: {ex.Message}";
+
+                // 如果API调用失败，显示测试数据作为备选
+                if (Users.Count == 0)
+                {
+                    InitializeTestData();
+                    Message += " (已显示测试数据)";
+                }
+            }
         }
 
         /// <summary>

@@ -2,6 +2,9 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using WPF_MVVM_Test.MVVM_ViewModel;
+using System.Globalization;
+using System.Windows.Data;
+using System;
 
 namespace WPF_MVVM_Test.MVVM_View
 {
@@ -20,14 +23,14 @@ namespace WPF_MVVM_Test.MVVM_View
         public MainWindow()
         {
             InitializeComponent();
-            
+
             // 设置DataContext
             _viewModel = new MainWindowViewModel();
             this.DataContext = _viewModel;
 
             // 只保留必要的PasswordBox密码同步
             PasswordBox.PasswordChanged += PasswordBox_PasswordChanged;
-            
+
             // 监听ViewModel的属性变化，实现Password的双向同步
             if (_viewModel != null)
             {
@@ -60,6 +63,31 @@ namespace WPF_MVVM_Test.MVVM_View
                     PasswordBox.Password = _viewModel.Password;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// 反向布尔值到可见性转换器
+    /// true -> Hidden, false -> Visible
+    /// </summary>
+    public class InverseBooleanToVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is bool boolValue)
+            {
+                return boolValue ? Visibility.Hidden : Visibility.Visible;
+            }
+            return Visibility.Hidden;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is Visibility visibility)
+            {
+                return visibility != Visibility.Visible;
+            }
+            return true;
         }
     }
 }
