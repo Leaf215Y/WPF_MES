@@ -82,6 +82,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 初始化用户API服务
             _userService = new UserService();
 
+            // 初始化报表管理ViewModel
+            _reportManagementViewModel = new ReportManagementViewModel();
+
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
             // CanExecuteLogin：判断登录按钮是否应该启用的方法
@@ -95,6 +98,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 创建主页面菜单命令 - 超级简单的一行代码实现
             ShowHomeCommand = CreateCommand(() => CurrentPage = "首页");
             ShowUserCommand = CreateCommand(() => CurrentPage = "用户管理");
+            ShowReportCommand = CreateCommand(() => CurrentPage = "报表管理");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -275,6 +279,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 通知页面可见性属性更新
                 OnPropertyChanged(nameof(IsHomePageVisible));
                 OnPropertyChanged(nameof(IsUserPageVisible));
+                OnPropertyChanged(nameof(IsReportPageVisible));
+                OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
 
@@ -283,6 +289,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         public ICommand ShowHomeCommand { get; }
         public ICommand ShowUserCommand { get; }
+        public ICommand ShowReportCommand { get; }
         public ICommand ShowSettingsCommand { get; }
         public ICommand LogoutCommand { get; }
 
@@ -298,6 +305,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         private readonly UserService _userService;
 
         /// <summary>
+        /// 报表管理ViewModel实例
+        /// </summary>
+        private readonly ReportManagementViewModel _reportManagementViewModel;
+
+        /// <summary>
         /// 刷新用户列表命令
         /// </summary>
         public ICommand RefreshUsersCommand { get; }
@@ -311,6 +323,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 用户管理页面是否可见
         /// </summary>
         public bool IsUserPageVisible => CurrentPage == "用户管理";
+
+        /// <summary>
+        /// 报表管理页面是否可见
+        /// </summary>
+        public bool IsReportPageVisible => CurrentPage == "报表管理";
+
+        /// <summary>
+        /// 系统设置页面是否可见
+        /// </summary>
+        public bool IsSettingsPageVisible => CurrentPage == "设置";
 
 
 
