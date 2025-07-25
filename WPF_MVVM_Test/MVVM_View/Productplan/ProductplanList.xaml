@@ -60,20 +60,20 @@
                           BorderThickness="1" BorderBrush="#E0E0E0"
                           FontSize="12">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="50"/>
+                        <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="70"/>
                         <DataGridTextColumn Header="计划编号" Binding="{Binding PlanNumber}" Width="120"/>
-                        <DataGridTextColumn Header="计划名称" Binding="{Binding PlanName}" Width="150"/>
+                        <DataGridTextColumn Header="计划名称" Binding="{Binding PlanName}" Width="120"/>
                         <DataGridTextColumn Header="产品名称" Binding="{Binding ProductName}" Width="120"/>
-                        <DataGridTextColumn Header="产品编号" Binding="{Binding ProductNumber}" Width="100"/>
-                        <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="100"/>
-                        <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="50"/>
+                        <DataGridTextColumn Header="产品编号" Binding="{Binding ProductNumber}" Width="120"/>
+                        <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="120"/>
+                        <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="70"/>
                         <!-- 计划数量列 - 显示decimal格式，保留2位小数 -->
                         <DataGridTextColumn Header="计划数量" Width="80">
                             <DataGridTextColumn.Binding>
                                 <Binding Path="PlanQuantity" StringFormat="{}{0:F2}"/>
                             </DataGridTextColumn.Binding>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="来源类型" Binding="{Binding SourceType}" Width="80"/>
+                        <DataGridTextColumn Header="来源类型" Binding="{Binding SourceType}" Width="120"/>
                         <DataGridTextColumn Header="计划开工" Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd}" Width="90"/>
                         <DataGridTextColumn Header="计划完工" Binding="{Binding PlanEndTime, StringFormat=yyyy-MM-dd}" Width="90"/>
                         
@@ -109,9 +109,65 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <!-- 分页信息 -->
-                <TextBlock Grid.Row="2" Text="{Binding PageInfo}" Margin="0,10,0,0" 
-                           HorizontalAlignment="Center" Foreground="#666"/>
+                <!-- 分页控件区域 -->
+                <Grid Grid.Row="2" Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧分页信息 -->
+                    <TextBlock Grid.Column="0" Text="{Binding PageInfo}" 
+                               VerticalAlignment="Center" Foreground="#666" FontSize="12"/>
+
+                    <!-- 中间分页按钮 -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                        <!-- 首页按钮 -->
+                        <Button Content="首页" Width="60" Height="32" Margin="2,0"
+                                Background="#F0F0F0" Foreground="#333" BorderBrush="#D9D9D9" BorderThickness="1"
+                                Command="{Binding FirstPageCommand}" 
+                                IsEnabled="{Binding CanGoPreviousPage}"
+                                Cursor="Hand" FontSize="12"/>
+                        
+                        <!-- 上一页按钮 -->
+                        <Button Content="上一页" Width="80" Height="32" Margin="2,0"
+                                Background="#F0F0F0" Foreground="#333" BorderBrush="#D9D9D9" BorderThickness="1"
+                                Command="{Binding PreviousPageCommand}" 
+                                IsEnabled="{Binding CanGoPreviousPage}"
+                                Cursor="Hand" FontSize="12"/>
+
+                        <!-- 页码显示和输入 -->
+                        <Border Background="White" BorderBrush="#D9D9D9" BorderThickness="1" 
+                                Height="32" Margin="10,0" Padding="8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="第" VerticalAlignment="Center" FontSize="12"/>
+                                <TextBox Text="{Binding CurrentPage, UpdateSourceTrigger=PropertyChanged}" 
+                                         Width="40" Height="20" Margin="5,0" TextAlignment="Center"
+                                         BorderThickness="0" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Text="页" VerticalAlignment="Center" FontSize="12" Margin="0,0,5,0"/>
+                                <TextBlock Text="/" VerticalAlignment="Center" FontSize="12" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding TotalPages}" VerticalAlignment="Center" FontSize="12"/>
+                                <TextBlock Text="页" VerticalAlignment="Center" FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 下一页按钮 -->
+                        <Button Content="下一页" Width="80" Height="32" Margin="2,0"
+                                Background="#F0F0F0" Foreground="#333" BorderBrush="#D9D9D9" BorderThickness="1"
+                                Command="{Binding NextPageCommand}" 
+                                IsEnabled="{Binding CanGoNextPage}"
+                                Cursor="Hand" FontSize="12"/>
+                        
+                        <!-- 尾页按钮 -->
+                        <Button Content="尾页" Width="60" Height="32" Margin="2,0"
+                                Background="#F0F0F0" Foreground="#333" BorderBrush="#D9D9D9" BorderThickness="1"
+                                Command="{Binding LastPageCommand}" 
+                                IsEnabled="{Binding CanGoNextPage}"
+                                Cursor="Hand" FontSize="12"/>
+                    </StackPanel>
+
+                </Grid>
             </Grid>
         </Border>
     </Grid>

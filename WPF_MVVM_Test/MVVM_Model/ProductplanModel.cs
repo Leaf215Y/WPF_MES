@@ -184,7 +184,7 @@ namespace WPF_MVVM_Test.MVVM_Model
         }
 
         /// <summary>
-        /// 状态 (0-待开始, 1-进行中, 2-已完成, 3-已暂停, 4-已取消)
+        /// 状态 (未分解0 已分解1 已完成2 已关闭3 已撤回4 进行中5)
         /// </summary>
         [JsonPropertyName("status")]
         public int Status
@@ -207,11 +207,12 @@ namespace WPF_MVVM_Test.MVVM_Model
             {
                 return Status switch
                 {
-                    0 => "待开始",
-                    1 => "进行中",
+                    0 => "未分解",
+                    1 => "已分解",
                     2 => "已完成",
-                    3 => "已暂停",
-                    4 => "已取消",
+                    3 => "已关闭",
+                    4 => "已撤回",
+                    5 => "进行中",
                     _ => "未知"
                 };
             }
@@ -226,11 +227,12 @@ namespace WPF_MVVM_Test.MVVM_Model
             {
                 return Status switch
                 {
-                    0 => "#8C8C8C",  // 待开始 - 灰色
-                    1 => "#1890FF",  // 进行中 - 蓝色
+                    0 => "#8C8C8C",  // 未分解 - 灰色
+                    1 => "#1890FF",  // 已分解 - 蓝色
                     2 => "#52C41A",  // 已完成 - 绿色
-                    3 => "#FA8C16",  // 已暂停 - 橙色
-                    4 => "#FF4D4F",  // 已取消 - 红色
+                    3 => "#FA8C16",  // 已关闭 - 橙色
+                    4 => "#FF4D4F",  // 已撤回 - 红色
+                    5 => "#FFB6C1",  // 进行中 - 粉色
                     _ => "#8C8C8C"   // 未知 - 灰色
                 };
             }

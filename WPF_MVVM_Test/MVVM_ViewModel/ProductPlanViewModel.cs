@@ -124,7 +124,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// <summary>
         /// 分页信息显示文本
         /// </summary>
-        public string PageInfo => $"共 {TotalCount} 条记录，第 {CurrentPage}/{TotalPages} 页";
+        public string PageInfo
+        {
+            get
+            {
+                if (TotalCount == 0)
+                    return "暂无数据";
+                
+                var startIndex = (CurrentPage - 1) * PageSize + 1;
+                var endIndex = Math.Min(CurrentPage * PageSize, TotalCount);
+                
+                return $"显示第 {startIndex}-{endIndex} 条记录，共 {TotalCount} 条";
+            }
+        }
 
         #region 分页相关属性
         /// <summary>
@@ -344,9 +356,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             try
             {
                 IsLoading = true;
-                Message = IsAutoRefreshEnabled ? "🔄 自动刷新中..." : "正在加载生产计划列表...";
+                Message = "正在加载生产计划列表...";
 
-                // 调用Service获取数据，使用后端API的精确参数
                 var (plans, totalCount, totalPages) = await _productPlanService.GetProductPlansAsync(
                     SearchPlanNumber,
                     SelectedUnit, 
@@ -354,33 +365,29 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                     CurrentPage,
                     PageSize);
 
-                // 更新数据
                 ProductPlans.Clear();
                 foreach (var plan in plans)
                 {
                     ProductPlans.Add(plan);
                 }
 
-                // 更新分页信息
                 TotalCount = totalCount;
                 TotalPages = totalPages;
-
-                // 更新刷新时间
-                LastRefreshTime = DateTime.Now;
-
-                Message = $"✅ 成功加载 {plans.Count} 条记录 {(IsAutoRefreshEnabled ? "(自动刷新)" : "")}";
                 
-                // 通知分页信息更新
+                // 通知分页相关属性更新
                 OnPropertyChanged(nameof(PageInfo));
                 OnPropertyChanged(nameof(CanGoPreviousPage));
                 OnPropertyChanged(nameof(CanGoNextPage));
                 
-                System.Diagnostics.Debug.WriteLine($"📊 数据加载完成: {plans.Count}/{totalCount} 条记录，第 {CurrentPage}/{totalPages} 页");
+                // 刷新命令状态
+                CommandManager.InvalidateRequerySuggested();
+
+                Message = $"✅ 成功加载 {plans.Count} 条记录";
             }
             catch (Exception ex)
             {
                 Message = $"❌ 加载失败: {ex.Message}";
-                System.Diagnostics.Debug.WriteLine($"🚨 数据加载异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"加载生产计划异常: {ex}");
             }
             finally
             {
