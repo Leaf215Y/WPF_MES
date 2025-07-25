@@ -171,6 +171,17 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             return new RelayCommand<T>(execute, canExecute);
         }
+
+        /// <summary>
+        /// 创建异步RelayCommand的辅助方法 - 支持async/await的命令
+        /// </summary>
+        /// <param name="execute">异步执行的方法</param>
+        /// <param name="canExecute">判断命令是否可执行的方法（可选）</param>
+        /// <returns>RelayCommand实例</returns>
+        protected RelayCommand CreateAsyncCommand(Func<Task> execute, Func<bool> canExecute = null)
+        {
+            return new RelayCommand(() => _ = execute(), canExecute);
+        }
     }
 
     /// <summary>

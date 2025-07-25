@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View"
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:uc="clr-namespace:WPF_MVVM_Test.MVVM_View.UserControl"
+        xmlns:pl="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MVVM 管理系统"
@@ -173,7 +174,18 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
-
+                    <Button Command="{Binding ShowProductPlanCommand}"
+                             Content="📋 生产计划"
+                             Height="50"
+                             FontSize="14"
+                             Foreground="White"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             HorizontalAlignment="Stretch"
+                             HorizontalContentAlignment="Left"
+                             Margin="10,5"
+                             Cursor="Hand"/>
+                    
                     <Button Command="{Binding ShowSettingsCommand}"
                             Content="⚙️ 系统设置"
                             Height="50"
@@ -240,7 +252,10 @@
                         <ContentControl Visibility="{Binding IsReportPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:ReportManagement DataContext="{Binding _reportManagementViewModel}"/>
                         </ContentControl>
-
+                        <!-- 生产计划页面 - 修正命名空间引用 -->
+                        <ContentControl Visibility="{Binding IsProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <pl:ProductplanList/>
+                        </ContentControl>
                         <!-- 系统设置页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsSettingsPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:SystemSettings/>
