@@ -67,7 +67,12 @@
                         <DataGridTextColumn Header="产品编号" Binding="{Binding ProductNumber}" Width="100"/>
                         <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="100"/>
                         <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="50"/>
-                        <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="80"/>
+                        <!-- 计划数量列 - 显示decimal格式，保留2位小数 -->
+                        <DataGridTextColumn Header="计划数量" Width="80">
+                            <DataGridTextColumn.Binding>
+                                <Binding Path="PlanQuantity" StringFormat="{}{0:F2}"/>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="来源类型" Binding="{Binding SourceType}" Width="80"/>
                         <DataGridTextColumn Header="计划开工" Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd}" Width="90"/>
                         <DataGridTextColumn Header="计划完工" Binding="{Binding PlanEndTime, StringFormat=yyyy-MM-dd}" Width="90"/>

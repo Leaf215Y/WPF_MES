@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using WPF_MVVM_Test.Services;
 
 namespace WPF_MVVM_Test.MVVM_Model
 {
@@ -22,7 +23,7 @@ namespace WPF_MVVM_Test.MVVM_Model
         private string _productType = string.Empty;
         private string _specification = string.Empty;
         private string _unit = string.Empty;
-        private int _planQuantity;
+        private decimal _planQuantity;
         private DateTime? _planStartTime;
         private DateTime? _planEndTime;
         private DateTime? _requiredDate;
@@ -142,10 +143,11 @@ namespace WPF_MVVM_Test.MVVM_Model
         }
 
         /// <summary>
-        /// 计划数量
+        /// 计划数量 - decimal类型支持小数
         /// </summary>
         [JsonPropertyName("planQuantity")]
-        public int PlanQuantity
+        [JsonConverter(typeof(StringToDecimalConverter))]
+        public decimal PlanQuantity
         {
             get => _planQuantity;
             set => SetProperty(ref _planQuantity, value);
