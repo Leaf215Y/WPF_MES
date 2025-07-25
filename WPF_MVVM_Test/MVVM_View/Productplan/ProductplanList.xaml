@@ -3,40 +3,123 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         mc:Ignorable="d">
     
+    <!-- 添加资源和DataContext -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
+    
+    <UserControl.DataContext>
+        <vm:ProductPlanViewModel/>
+    </UserControl.DataContext>
+    
+    <UserControl.InputBindings>
+        <!-- Enter键触发搜索 -->
+        <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+        <!-- F5键刷新 -->
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}"/>
+        <!-- Ctrl+L清空搜索 -->
+        <KeyBinding Key="L" Modifiers="Ctrl" Command="{Binding ClearSearchCommand}"/>
+    </UserControl.InputBindings>
+    
     <Grid Background="#F5F5F5">
-        <!-- 顶部工具栏 -->
-        <Border Height="60" VerticalAlignment="Top" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
-            <Grid Margin="20,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+        <!-- 顶部工具栏 - 更新为包含搜索框 -->
+        <Border Height="120" VerticalAlignment="Top" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+            <Grid Margin="20,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <!-- 搜索框 -->
-                <TextBox Grid.Column="0" Width="200" Height="35" Padding="10,8" 
-                         Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}" 
-                         VerticalAlignment="Center"/>
+                <!-- 第一行：搜索条件 -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- 右侧按钮 -->
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="查询" Background="#1890FF" Foreground="White" 
-                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"
-                            Command="{Binding SearchCommand}"/>
-                    <Button Content="刷新" Background="#52C41A" Foreground="White" 
-                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"
-                            Command="{Binding RefreshCommand}"/>
+                    <!-- 计划编号/计划名称搜索 -->
+                    <TextBlock Grid.Column="0" Text="计划编号/名称:" VerticalAlignment="Center" 
+                               Margin="0,0,10,0" FontSize="12"/>
+                    <TextBox Grid.Column="1" Height="35" Padding="10,8" 
+                             Text="{Binding SearchPlanNumber, UpdateSourceTrigger=PropertyChanged}" 
+                             VerticalAlignment="Center" Margin="0,0,20,0"
+                             ToolTip="输入计划编号或计划名称进行搜索"/>
+
+                    <!-- 单位搜索 -->
+                    <TextBlock Grid.Column="2" Text="单位:" VerticalAlignment="Center" 
+                               Margin="0,0,10,0" FontSize="12"/>
+                    <TextBox Grid.Column="3" Height="35" Padding="10,8" 
+                             Text="{Binding SearchUnit, UpdateSourceTrigger=PropertyChanged}" 
+                             VerticalAlignment="Center" Margin="0,0,20,0"
+                             ToolTip="输入单位进行搜索"/>
+
+                    <!-- 状态搜索 -->
+                    <TextBlock Grid.Column="4" Text="状态:" VerticalAlignment="Center" 
+                               Margin="0,0,10,0" FontSize="12"/>
+                    <ComboBox Grid.Column="5" Height="35" 
+                              ItemsSource="{Binding StatusOptions}"
+                              SelectedValue="{Binding SearchStatus}"
+                              SelectedValuePath="Value"
+                              DisplayMemberPath="Text"
+                              VerticalAlignment="Center" Margin="0,0,20,0"
+                              ToolTip="选择状态进行筛选"/>
+                </Grid>
+
+                <!-- 第二行：操作按钮 -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button Content="🔍 搜索" Background="#1890FF" Foreground="White" 
+                            BorderThickness="0" Padding="20,8" Margin="0,0,10,0" Cursor="Hand"
+                            Command="{Binding SearchCommand}" FontSize="12"/>
+                    <Button Content="🔄 刷新" Background="#52C41A" Foreground="White" 
+                            BorderThickness="0" Padding="20,8" Margin="0,0,10,0" Cursor="Hand"
+                            Command="{Binding RefreshCommand}" FontSize="12"/>
+                    <Button Content="🗑️ 清空" Background="#FF7875" Foreground="White" 
+                            BorderThickness="0" Padding="20,8" Margin="0,0,10,0" Cursor="Hand"
+                            Command="{Binding ClearSearchCommand}" FontSize="12"/>
+                    
+                    <!-- 加载状态指示器 - 修复版 -->
+                    <Border Background="#F0F0F0" CornerRadius="3" Padding="10,8" Margin="20,0,0,0"
+                            Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal">
+                            <!-- 简化的加载图标 -->
+                            <TextBlock Text="⏳" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="12"/>
+                            <TextBlock Text="加载中..." VerticalAlignment="Center" FontSize="12" Foreground="#666"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- 自动刷新状态指示器 -->
+                    <Border Background="#E6F7FF" CornerRadius="3" Padding="10,8" Margin="10,0,0,0"
+                            Visibility="{Binding IsAutoRefreshEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🔄" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="12"/>
+                            <TextBlock Text="{Binding AutoRefreshStatusText}" VerticalAlignment="Center" 
+                                       FontSize="11" Foreground="#1890FF"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- 最后更新时间显示 -->
+                    <Border Background="#F6FFED" CornerRadius="3" Padding="10,8" Margin="10,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🕒" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="12"/>
+                            <TextBlock Text="{Binding LastRefreshTimeText}" VerticalAlignment="Center" 
+                                       FontSize="11" Foreground="#52C41A"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- 主内容区域 -->
+        <!-- 主内容区域 - 调整上边距 -->
         <Border Background="White" CornerRadius="5" Padding="20" 
-                VerticalAlignment="Stretch" Margin="0,70,0,20">
+                VerticalAlignment="Stretch" Margin="0,130,0,20">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

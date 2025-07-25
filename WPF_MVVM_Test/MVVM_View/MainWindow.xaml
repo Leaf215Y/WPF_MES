@@ -175,7 +175,7 @@
                             Margin="10,5"
                             Cursor="Hand"/>
                     <Button Command="{Binding ShowProductPlanCommand}"
-                             Content="⚙️ 生产计划"
+                             Content="📋 生产计划"
                              Height="50"
                              FontSize="14"
                              Foreground="White"

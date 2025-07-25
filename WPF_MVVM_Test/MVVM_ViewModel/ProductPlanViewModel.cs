@@ -1,9 +1,10 @@
-﻿using ControlzEx.Standard;
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Collections.Generic;
+using System.Linq;
 using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.Services;
 
@@ -151,37 +152,51 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         #endregion
         #endregion
 
-        #region 筛选属性 - 匹配后端API参数
-        private string _searchPlanNumber = string.Empty;
-        private string _selectedUnit = string.Empty;
-        private int? _selectedStatus = null;
+        #region 搜索筛选属性
+        private string? _searchPlanNumber = string.Empty;
+        private string? _searchUnit = string.Empty;
+        private int? _searchStatus = null;
 
         /// <summary>
-        /// 计划编号搜索
+        /// 计划编号/计划名称搜索
         /// </summary>
-        public string SearchPlanNumber
+        public string? SearchPlanNumber
         {
             get => _searchPlanNumber;
             set => SetProperty(ref _searchPlanNumber, value);
         }
 
         /// <summary>
-        /// 选中的单位
+        /// 单位搜索
         /// </summary>
-        public string SelectedUnit
+        public string? SearchUnit
         {
-            get => _selectedUnit;
-            set => SetProperty(ref _selectedUnit, value);
+            get => _searchUnit;
+            set => SetProperty(ref _searchUnit, value);
         }
 
         /// <summary>
-        /// 选中的状态
+        /// 状态搜索
         /// </summary>
-        public int? SelectedStatus
+        public int? SearchStatus
         {
-            get => _selectedStatus;
-            set => SetProperty(ref _selectedStatus, value);
+            get => _searchStatus;
+            set => SetProperty(ref _searchStatus, value);
         }
+
+        /// <summary>
+        /// 状态选项列表 - 用于下拉框绑定
+        /// </summary>
+        public List<StatusOption> StatusOptions { get; } = new List<StatusOption>
+        {
+            new StatusOption { Value = null, Text = "全部状态" },
+            new StatusOption { Value = 0, Text = "未分解" },
+            new StatusOption { Value = 1, Text = "已分解" },
+            new StatusOption { Value = 2, Text = "已完成" },
+            new StatusOption { Value = 3, Text = "已关闭" },
+            new StatusOption { Value = 4, Text = "已撤回" },
+            new StatusOption { Value = 5, Text = "进行中" }
+        };
         #endregion
 
         #region 实时监控属性
@@ -261,6 +276,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand NextPageCommand { get; }
         public ICommand LastPageCommand { get; }
         public ICommand ToggleAutoRefreshCommand { get; }
+        public ICommand ClearSearchCommand { get; }
         #endregion
 
         #region 构造函数
@@ -269,15 +285,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ProductPlans = new ObservableCollection<ProductplanModel>();
             _productPlanService = new ProductPlanService();
 
-            // 初始化命令
-            RefreshCommand = CreateCommand(async () => await LoadProductPlansAsync());
-            SearchCommand = CreateCommand(async () => await SearchProductPlansAsync());
-            
-            // 分页命令
-            FirstPageCommand = CreateCommand(async () => await GoToPageAsync(1), () => CanGoPreviousPage);
-            PreviousPageCommand = CreateCommand(async () => await GoToPageAsync(CurrentPage - 1), () => CanGoPreviousPage);
-            NextPageCommand = CreateCommand(async () => await GoToPageAsync(CurrentPage + 1), () => CanGoNextPage);
-            LastPageCommand = CreateCommand(async () => await GoToPageAsync(TotalPages), () => CanGoNextPage);
+            // 初始化命令 - 修复异步调用方式
+            RefreshCommand = CreateCommand(() => _ = LoadProductPlansAsync());
+            SearchCommand = CreateCommand(() => _ = SearchProductPlansAsync());
+            ClearSearchCommand = CreateCommand(() => _ = ClearSearchAsync());
+
+            // 分页命令 - 保持原有逻辑
+            FirstPageCommand = CreateCommand(() => _ = GoToPageAsync(1), () => CanGoPreviousPage);
+            PreviousPageCommand = CreateCommand(() => _ = GoToPageAsync(CurrentPage - 1), () => CanGoPreviousPage);
+            NextPageCommand = CreateCommand(() => _ = GoToPageAsync(CurrentPage + 1), () => CanGoNextPage);
+            LastPageCommand = CreateCommand(() => _ = GoToPageAsync(TotalPages), () => CanGoNextPage);
 
             // 实时监控命令
             ToggleAutoRefreshCommand = CreateCommand(ToggleAutoRefresh);
@@ -349,7 +366,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
         #region 数据加载方法
         /// <summary>
-        /// 加载生产计划列表 - 使用正确的API参数
+        /// 加载生产计划列表 - 使用搜索参数
         /// </summary>
         private async Task LoadProductPlansAsync()
         {
@@ -358,10 +375,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 IsLoading = true;
                 Message = "正在加载生产计划列表...";
 
+                // 使用搜索参数调用API
                 var (plans, totalCount, totalPages) = await _productPlanService.GetProductPlansAsync(
-                    SearchPlanNumber,
-                    SelectedUnit, 
-                    SelectedStatus,
+                    SearchPlanNumber,  // 计划编号/计划名称
+                    SearchUnit,        // 单位
+                    SearchStatus,      // 状态
                     CurrentPage,
                     PageSize);
 
@@ -382,7 +400,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 刷新命令状态
                 CommandManager.InvalidateRequerySuggested();
 
-                Message = $"✅ 成功加载 {plans.Count} 条记录";
+                // 显示搜索结果信息
+                var searchInfo = GetSearchInfo();
+                Message = $"✅ 成功加载 {plans.Count} 条记录{searchInfo}";
+                LastRefreshTime = DateTime.Now;
             }
             catch (Exception ex)
             {
@@ -396,7 +417,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         }
 
         /// <summary>
-        /// 搜索时停止自动刷新并重新开始
+        /// 搜索生产计划 - 重置到第一页并加载数据
         /// </summary>
         private async Task SearchProductPlansAsync()
         {
@@ -420,15 +441,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
         #region 私有方法
         /// <summary>
-        /// 搜索生产计划
-        /// </summary>
-        //private async Task SearchProductPlansAsync()
-        //{
-        //    CurrentPage = 1; // 搜索时重置到第一页
-        //    await LoadProductPlansAsync();
-        //}
-
-        /// <summary>
         /// 跳转到指定页
         /// </summary>
         private async Task GoToPageAsync(int pageNumber)
@@ -438,6 +450,41 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 CurrentPage = pageNumber;
                 await LoadProductPlansAsync();
             }
+        }
+
+        /// <summary>
+        /// 清空搜索条件
+        /// </summary>
+        private async Task ClearSearchAsync()
+        {
+            SearchPlanNumber = string.Empty;
+            SearchUnit = string.Empty;
+            SearchStatus = null;
+            
+            CurrentPage = 1;
+            await LoadProductPlansAsync();
+        }
+
+        /// <summary>
+        /// 获取搜索信息描述
+        /// </summary>
+        private string GetSearchInfo()
+        {
+            var searchConditions = new List<string>();
+            
+            if (!string.IsNullOrWhiteSpace(SearchPlanNumber))
+                searchConditions.Add($"计划编号/名称: {SearchPlanNumber}");
+            
+            if (!string.IsNullOrWhiteSpace(SearchUnit))
+                searchConditions.Add($"单位: {SearchUnit}");
+            
+            if (SearchStatus.HasValue)
+            {
+                var statusText = StatusOptions.FirstOrDefault(s => s.Value == SearchStatus)?.Text ?? "未知";
+                searchConditions.Add($"状态: {statusText}");
+            }
+            
+            return searchConditions.Count > 0 ? $" (筛选条件: {string.Join(", ", searchConditions)})" : "";
         }
 
         /// <summary>
@@ -478,6 +525,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             }
         }
         #endregion
-
     }
+}
+
+/// <summary>
+/// 状态选项类 - 用于下拉框
+/// </summary>
+public class StatusOption
+{
+    public int? Value { get; set; }
+    public string Text { get; set; } = string.Empty;
 }

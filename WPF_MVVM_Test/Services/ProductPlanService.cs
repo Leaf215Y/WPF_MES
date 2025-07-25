@@ -195,19 +195,31 @@ namespace WPF_MVVM_Test.Services
 
             // 只有非空值才添加到查询参数中
             if (!string.IsNullOrWhiteSpace(planNumber))
+            {
                 queryParams.Add($"planNumber={Uri.EscapeDataString(planNumber)}");
+                System.Diagnostics.Debug.WriteLine($"🔍 添加计划编号/名称搜索: {planNumber}");
+            }
             
             if (!string.IsNullOrWhiteSpace(unit))
+            {
                 queryParams.Add($"unit={Uri.EscapeDataString(unit)}");
+                System.Diagnostics.Debug.WriteLine($"🔍 添加单位搜索: {unit}");
+            }
             
             if (status.HasValue)
+            {
                 queryParams.Add($"status={status.Value}");
+                System.Diagnostics.Debug.WriteLine($"🔍 添加状态搜索: {status.Value}");
+            }
 
             // 分页参数（必需）
             queryParams.Add($"pageIndex={pageIndex}");
             queryParams.Add($"pageSize={pageSize}");
 
-            return string.Join("&", queryParams);
+            var result = string.Join("&", queryParams);
+            System.Diagnostics.Debug.WriteLine($"🌐 完整查询参数: {result}");
+            
+            return result;
         }
 
         /// <summary>
