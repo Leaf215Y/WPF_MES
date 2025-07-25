@@ -192,21 +192,47 @@ namespace WPF_MVVM_Test.MVVM_Model
             {
                 SetProperty(ref _status, value);
                 OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(StatusColor));
             }
         }
 
         /// <summary>
-        /// 状态显示文本
+        /// 状态文本显示
         /// </summary>
-        public string StatusText => Status switch
+        public string StatusText
         {
-            0 => "待开始",
-            1 => "进行中",
-            2 => "已完成",
-            3 => "已暂停",
-            4 => "已取消",
-            _ => "未知状态"
-        };
+            get
+            {
+                return Status switch
+                {
+                    0 => "待开始",
+                    1 => "进行中",
+                    2 => "已完成",
+                    3 => "已暂停",
+                    4 => "已取消",
+                    _ => "未知"
+                };
+            }
+        }
+
+        /// <summary>
+        /// 状态颜色
+        /// </summary>
+        public string StatusColor
+        {
+            get
+            {
+                return Status switch
+                {
+                    0 => "#8C8C8C",  // 待开始 - 灰色
+                    1 => "#1890FF",  // 进行中 - 蓝色
+                    2 => "#52C41A",  // 已完成 - 绿色
+                    3 => "#FA8C16",  // 已暂停 - 橙色
+                    4 => "#FF4D4F",  // 已取消 - 红色
+                    _ => "#8C8C8C"   // 未知 - 灰色
+                };
+            }
+        }
 
         /// <summary>
         /// 备注

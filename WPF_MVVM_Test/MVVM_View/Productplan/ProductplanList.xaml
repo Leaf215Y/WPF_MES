@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
         mc:Ignorable="d">
+    
     <Grid Background="#F5F5F5">
         <!-- 顶部工具栏 -->
         <Border Height="60" VerticalAlignment="Top" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
@@ -19,23 +19,17 @@
 
                 <!-- 搜索框 -->
                 <TextBox Grid.Column="0" Width="200" Height="35" Padding="10,8" 
-                         Text="请输入计划编号/名称" Foreground="Gray" VerticalAlignment="Center"/>
-
-                <!-- 下拉选择 -->
-                <ComboBox Grid.Column="1" Width="150" Height="35" Margin="10,0" VerticalAlignment="Center">
-                    <ComboBoxItem Content="请选择日期类型"/>
-                </ComboBox>
-
-                <ComboBox Grid.Column="2" Width="150" Height="35" Margin="10,0" VerticalAlignment="Center">
-                    <ComboBoxItem Content="请选择产品名称"/>
-                </ComboBox>
+                         Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}" 
+                         VerticalAlignment="Center"/>
 
                 <!-- 右侧按钮 -->
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="查询" Background="#1890FF" Foreground="White" 
-                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"/>
-                    <Button Content="导出" Background="#52C41A" Foreground="White" 
-                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"/>
+                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"
+                            Command="{Binding SearchCommand}"/>
+                    <Button Content="刷新" Background="#52C41A" Foreground="White" 
+                            BorderThickness="0" Padding="20,8" Margin="5,0" Cursor="Hand"
+                            Command="{Binding RefreshCommand}"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -50,137 +44,69 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- 页面标题和操作按钮 -->
-                <Grid Grid.Row="0" Margin="0,0,0,20">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                <!-- 页面标题 -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,20">
+                    <TextBlock Text="📋 生产计划" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Message}" FontSize="12" Foreground="#666" 
+                               VerticalAlignment="Center" Margin="20,0,0,0"/>
+                </StackPanel>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="📋 生产计划" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Content="新增" Background="#1890FF" Foreground="White" 
-                                BorderThickness="0" Padding="15,8" Margin="0,0,10,0" Cursor="Hand"/>
-                        <Button Content="编辑" Background="#FA8C16" Foreground="White" 
-                                BorderThickness="0" Padding="15,8" Margin="0,0,10,0" Cursor="Hand"/>
-                        <Button Content="删除" Background="#FF4D4F" Foreground="White" 
-                                BorderThickness="0" Padding="15,8" Cursor="Hand"/>
-                    </StackPanel>
-                </Grid>
-
-                <!-- 生产计划列表 - 添加ScrollViewer支持水平滚动 -->
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                    <DataGrid AutoGenerateColumns="False" 
-                              CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
-                              GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                              Background="White" RowBackground="White" AlternatingRowBackground="#FAFAFA"
-                              BorderThickness="1" BorderBrush="#E0E0E0"
-                              MinWidth="1400" FontSize="12">
-                        <DataGrid.Columns>
-                            <!-- 固定列 - 重要信息 -->
-                            <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="50" CanUserResize="False"/>
-                            <DataGridTextColumn Header="计划编号" Binding="{Binding PlanCode}" Width="100" MinWidth="80"/>
-                            <DataGridTextColumn Header="计划名称" Binding="{Binding PlanName}" Width="120" MinWidth="100"/>
-                            <DataGridTextColumn Header="成品名称" Binding="{Binding ProductName}" Width="120" MinWidth="100"/>
-                            <DataGridTextColumn Header="成品编号" Binding="{Binding ProductCode}" Width="100" MinWidth="80"/>
-                            
-                            <!-- 详细信息列 -->
-                            <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="100" MinWidth="80"/>
-                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="50" MinWidth="40"/>
-                            <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="80" MinWidth="60"/>
-                            <DataGridTextColumn Header="工序数量" Binding="{Binding ProcessCount}" Width="70" MinWidth="60"/>
-                            <DataGridTextColumn Header="来源类型" Binding="{Binding SourceType}" Width="80" MinWidth="70"/>
-                            
-                            <!-- 时间相关列 -->
-                            <DataGridTextColumn Header="计划开工" Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd}" Width="90" MinWidth="80"/>
-                            <DataGridTextColumn Header="计划完工" Binding="{Binding PlanEndTime, StringFormat=yyyy-MM-dd}" Width="90" MinWidth="80"/>
-                            <DataGridTextColumn Header="要求完工" Binding="{Binding RequiredEndTime, StringFormat=yyyy-MM-dd}" Width="90" MinWidth="80"/>
-                            
-                            <!-- 状态列 -->
-                            <DataGridTemplateColumn Header="状态" Width="80" MinWidth="60">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{Binding StatusColor}" CornerRadius="3" Padding="5,2">
-                                            <TextBlock Text="{Binding Status}" Foreground="White" 
-                                                     HorizontalAlignment="Center" FontSize="11"/>
-                                        </Border>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            
-                            <!-- 操作列 - 固定在右侧 -->
-                            <DataGridTemplateColumn Header="操作" Width="120" CanUserResize="False">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <Button Content="编辑" Background="#1890FF" Foreground="White" 
-                                                    BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"/>
-                                            <Button Content="删除" Background="#FF4D4F" Foreground="White" 
-                                                    BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"/>
-                                            <Button Content="详情" Background="#52C41A" Foreground="White" 
-                                                    BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
+                <!-- 生产计划列表 -->
+                <DataGrid Grid.Row="1" ItemsSource="{Binding ProductPlans}"
+                          AutoGenerateColumns="False" 
+                          CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                          GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                          Background="White" RowBackground="White" AlternatingRowBackground="#FAFAFA"
+                          BorderThickness="1" BorderBrush="#E0E0E0"
+                          FontSize="12">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="50"/>
+                        <DataGridTextColumn Header="计划编号" Binding="{Binding PlanNumber}" Width="120"/>
+                        <DataGridTextColumn Header="计划名称" Binding="{Binding PlanName}" Width="150"/>
+                        <DataGridTextColumn Header="产品名称" Binding="{Binding ProductName}" Width="120"/>
+                        <DataGridTextColumn Header="产品编号" Binding="{Binding ProductNumber}" Width="100"/>
+                        <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="100"/>
+                        <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="50"/>
+                        <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="80"/>
+                        <DataGridTextColumn Header="来源类型" Binding="{Binding SourceType}" Width="80"/>
+                        <DataGridTextColumn Header="计划开工" Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd}" Width="90"/>
+                        <DataGridTextColumn Header="计划完工" Binding="{Binding PlanEndTime, StringFormat=yyyy-MM-dd}" Width="90"/>
                         
-                        <!-- DataGrid样式优化 -->
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Setter Property="Height" Value="35"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#E6F7FF"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
+                        <!-- 状态列 -->
+                        <DataGridTemplateColumn Header="状态" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding StatusColor}" CornerRadius="3" Padding="5,2">
+                                        <TextBlock Text="{Binding StatusText}" Foreground="White" 
+                                                 HorizontalAlignment="Center" FontSize="11"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         
-                        <DataGrid.ColumnHeaderStyle>
-                            <Style TargetType="DataGridColumnHeader">
-                                <Setter Property="Background" Value="#FAFAFA"/>
-                                <Setter Property="Foreground" Value="#262626"/>
-                                <Setter Property="FontWeight" Value="Bold"/>
-                                <Setter Property="Height" Value="40"/>
-                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                                <Setter Property="BorderBrush" Value="#E0E0E0"/>
-                                <Setter Property="BorderThickness" Value="0,0,1,1"/>
-                            </Style>
-                        </DataGrid.ColumnHeaderStyle>
-                    </DataGrid>
-                </ScrollViewer>
+                        <!-- 操作列 -->
+                        <DataGridTemplateColumn Header="操作" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Content="编辑" Background="#1890FF" Foreground="White" 
+                                                BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"
+                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="删除" Background="#FF4D4F" Foreground="White" 
+                                                BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"
+                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
 
-                <!-- 分页控件 -->
-                <Grid Grid.Row="2" Margin="0,20,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock Grid.Column="0" Text="共 50 条记录" VerticalAlignment="Center" Foreground="#666"/>
-
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="首页" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <Button Content="&lt;" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <Button Content="1" Padding="8,4" Margin="2" Background="#1890FF" Foreground="White" BorderThickness="0"/>
-                        <Button Content="2" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <Button Content="3" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <TextBlock Text="..." VerticalAlignment="Center" Margin="5,0"/>
-                        <Button Content="10" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <Button Content="&gt;" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <Button Content="末页" Padding="8,4" Margin="2" Background="#F0F0F0" BorderThickness="1" BorderBrush="#D9D9D9"/>
-                        <ComboBox Width="80" Margin="10,0,0,0" SelectedIndex="0">
-                            <ComboBoxItem Content="10条/页"/>
-                            <ComboBoxItem Content="20条/页"/>
-                            <ComboBoxItem Content="50条/页"/>
-                        </ComboBox>
-                    </StackPanel>
-                </Grid>
+                <!-- 分页信息 -->
+                <TextBlock Grid.Row="2" Text="{Binding PageInfo}" Margin="0,10,0,0" 
+                           HorizontalAlignment="Center" Foreground="#666"/>
             </Grid>
         </Border>
     </Grid>

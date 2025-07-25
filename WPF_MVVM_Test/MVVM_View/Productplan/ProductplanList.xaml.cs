@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using WPF_MVVM_Test.MVVM_ViewModel;
 
 namespace WPF_MVVM_Test.MVVM_View.Productplan
 {
@@ -22,6 +23,8 @@ namespace WPF_MVVM_Test.MVVM_View.Productplan
         public ProductplanList()
         {
             InitializeComponent();
+            // 设置DataContext为ProductPlanViewModel
+            DataContext = new ProductPlanViewModel();
         }
     }
 }
