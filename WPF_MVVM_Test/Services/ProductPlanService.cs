@@ -10,7 +10,7 @@ using WPF_MVVM_Test.MVVM_Model;
 namespace WPF_MVVM_Test.Services
 {
     /// <summary>
-    /// 生产计划服务类 - 专注于显示列表功能
+    /// 生产计划服务类 - 完全使用后端API数据
     /// </summary>
     public class ProductPlanService : IDisposable
     {
@@ -21,39 +21,49 @@ namespace WPF_MVVM_Test.Services
         public ProductPlanService()
         {
             _httpClient = new HttpClient();
-            _httpClient.Timeout = TimeSpan.FromSeconds(30); // 设置超时时间
+            _httpClient.Timeout = TimeSpan.FromSeconds(30);
+            // 设置默认请求头
+            _httpClient.DefaultRequestHeaders.Add("accept", "text/plain");
             
             _jsonOptions = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = true
+                WriteIndented = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                // 允许从字符串读取数字
+                NumberHandling = JsonNumberHandling.AllowReadingFromString,
+                // 只添加planQuantity需要的转换器
+                Converters = 
+                {
+                    new StringToDecimalConverter()
+                }
             };
         }
 
         /// <summary>
-        /// 获取生产计划列表 - 主要显示功能
+        /// 获取生产计划列表 - 完全使用后端API数据
         /// </summary>
-        /// <param name="keyword">搜索关键字（计划编号/名称）</param>
-        /// <param name="dateType">日期类型筛选</param>
-        /// <param name="productName">产品名称筛选</param>
-        /// <param name="sorting">排序方式</param>
-        /// <param name="skipCount">跳过记录数</param>
-        /// <param name="maxResultCount">最大返回记录数</param>
-        /// <returns>生产计划列表</returns>
-        public async Task<List<ProductplanModel>> GetProductPlansAsync(
-            string keyword = "",
-            string dateType = "",
-            string productName = "",
-            string sorting = "",
-            int skipCount = 0,
-            int maxResultCount = 10)
+        /// <param name="planNumber">计划编号筛选</param>
+        /// <param name="unit">单位筛选</param>
+        /// <param name="status">状态筛选</param>
+        /// <param name="pageIndex">页码（从1开始）</param>
+        /// <param name="pageSize">每页大小</param>
+        /// <returns>生产计划列表和分页信息</returns>
+        public async Task<(List<ProductplanModel> plans, int totalCount, int totalPage)> GetProductPlansAsync(
+            string? planNumber = "",
+            string? unit = "",
+            int? status = null,
+            int pageIndex = 1,
+            int pageSize = 10)
         {
             try
             {
                 // 构建查询参数
-                var queryParams = BuildQueryParameters(keyword, dateType, productName, sorting, skipCount, maxResultCount);
+                var queryParams = BuildQueryParameters(planNumber, unit, status, pageIndex, pageSize);
                 var requestUrl = $"{BASE_URL}?{queryParams}";
+
+                System.Diagnostics.Debug.WriteLine($"🌐 请求URL: {requestUrl}");
 
                 // 发送HTTP请求
                 var response = await _httpClient.GetAsync(requestUrl);
@@ -61,55 +71,52 @@ namespace WPF_MVVM_Test.Services
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"📦 API响应: {jsonContent}");
+
                     var apiResponse = JsonSerializer.Deserialize<ProductPlanApiResponse>(jsonContent, _jsonOptions);
 
                     if (apiResponse?.IsSuc == true && apiResponse.Data?.Data != null)
                     {
                         // 为每个项目添加序号
-                        AssignIndexToPlans(apiResponse.Data.Data, skipCount);
-                        return apiResponse.Data.Data;
+                        AssignIndexToPlans(apiResponse.Data.Data, (pageIndex - 1) * pageSize);
+                        
+                        System.Diagnostics.Debug.WriteLine($"✅ 成功获取 {apiResponse.Data.Data.Count} 条记录，总计 {apiResponse.Data.TotalCount} 条");
+                        
+                        return (
+                            apiResponse.Data.Data,
+                            apiResponse.Data.TotalCount,
+                            apiResponse.Data.TotalPage
+                        );
+                    }
+                    else
+                    {
+                        throw new Exception($"API返回错误: {apiResponse?.Msg ?? "未知错误"}");
                     }
                 }
-
-                // API调用失败时返回模拟数据
-                return GenerateMockData(skipCount, maxResultCount, keyword);
-            }
-            catch (HttpRequestException httpEx)
-            {
-                // 网络异常，返回模拟数据
-                System.Diagnostics.Debug.WriteLine($"网络请求异常: {httpEx.Message}");
-                return GenerateMockData(skipCount, maxResultCount, keyword);
-            }
-            catch (TaskCanceledException timeoutEx)
-            {
-                // 超时异常，返回模拟数据
-                System.Diagnostics.Debug.WriteLine($"请求超时: {timeoutEx.Message}");
-                return GenerateMockData(skipCount, maxResultCount, keyword);
+                else
+                {
+                    throw new Exception($"API请求失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
             }
             catch (Exception ex)
             {
-                // 其他异常，返回模拟数据
-                System.Diagnostics.Debug.WriteLine($"获取生产计划列表异常: {ex.Message}");
-                return GenerateMockData(skipCount, maxResultCount, keyword);
+                System.Diagnostics.Debug.WriteLine($"🚨 获取生产计划列表异常: {ex.Message}");
+                throw new Exception($"获取生产计划列表失败: {ex.Message}", ex);
             }
         }
 
         /// <summary>
         /// 获取生产计划总数和总页数
         /// </summary>
-        /// <param name="keyword">搜索关键字</param>
-        /// <param name="dateType">日期类型筛选</param>
-        /// <param name="productName">产品名称筛选</param>
-        /// <returns>总记录数和总页数</returns>
         public async Task<(int totalCount, int totalPage)> GetProductPlanCountAsync(
-            string keyword = "",
-            string dateType = "",
-            string productName = "")
+            string? planNumber = "",
+            string? unit = "",
+            int? status = null)
         {
             try
             {
                 // 构建查询参数（只获取第一条记录来获取总数信息）
-                var queryParams = BuildQueryParameters(keyword, dateType, productName, "", 0, 1);
+                var queryParams = BuildQueryParameters(planNumber, unit, status, 1, 1);
                 var requestUrl = $"{BASE_URL}?{queryParams}";
 
                 var response = await _httpClient.GetAsync(requestUrl);
@@ -123,15 +130,20 @@ namespace WPF_MVVM_Test.Services
                     {
                         return (apiResponse.Data.TotalCount, apiResponse.Data.TotalPage);
                     }
+                    else
+                    {
+                        throw new Exception($"API返回错误: {apiResponse?.Msg ?? "未知错误"}");
+                    }
                 }
-
-                // API调用失败时返回模拟数据总数
-                return GetMockDataCount(keyword);
+                else
+                {
+                    throw new Exception($"API请求失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"获取生产计划总数异常: {ex.Message}");
-                return GetMockDataCount(keyword);
+                throw new Exception($"获取生产计划总数失败: {ex.Message}", ex);
             }
         }
 
@@ -155,15 +167,20 @@ namespace WPF_MVVM_Test.Services
                     {
                         return apiResponse.Data;
                     }
+                    else
+                    {
+                        throw new Exception($"API返回错误: {apiResponse?.Msg ?? "未知错误"}");
+                    }
                 }
-
-                // 返回模拟数据
-                return GenerateMockDataById(id);
+                else
+                {
+                    throw new Exception($"API请求失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"获取生产计划详情异常: {ex.Message}");
-                return GenerateMockDataById(id);
+                throw new Exception($"获取生产计划详情失败: {ex.Message}", ex);
             }
         }
 
@@ -172,25 +189,23 @@ namespace WPF_MVVM_Test.Services
         /// <summary>
         /// 构建查询参数字符串
         /// </summary>
-        private string BuildQueryParameters(string keyword, string dateType, string productName, 
-            string sorting, int skipCount, int maxResultCount)
+        private string BuildQueryParameters(string? planNumber, string? unit, int? status, int pageIndex, int pageSize)
         {
             var queryParams = new List<string>();
 
-            if (!string.IsNullOrWhiteSpace(keyword))
-                queryParams.Add($"Keyword={Uri.EscapeDataString(keyword)}");
+            // 只有非空值才添加到查询参数中
+            if (!string.IsNullOrWhiteSpace(planNumber))
+                queryParams.Add($"planNumber={Uri.EscapeDataString(planNumber)}");
             
-            if (!string.IsNullOrWhiteSpace(dateType))
-                queryParams.Add($"DateType={Uri.EscapeDataString(dateType)}");
+            if (!string.IsNullOrWhiteSpace(unit))
+                queryParams.Add($"unit={Uri.EscapeDataString(unit)}");
             
-            if (!string.IsNullOrWhiteSpace(productName))
-                queryParams.Add($"ProductName={Uri.EscapeDataString(productName)}");
-            
-            if (!string.IsNullOrWhiteSpace(sorting))
-                queryParams.Add($"Sorting={Uri.EscapeDataString(sorting)}");
+            if (status.HasValue)
+                queryParams.Add($"status={status.Value}");
 
-            queryParams.Add($"SkipCount={skipCount}");
-            queryParams.Add($"MaxResultCount={maxResultCount}");
+            // 分页参数（必需）
+            queryParams.Add($"pageIndex={pageIndex}");
+            queryParams.Add($"pageSize={pageSize}");
 
             return string.Join("&", queryParams);
         }
@@ -203,109 +218,14 @@ namespace WPF_MVVM_Test.Services
             for (int i = 0; i < plans.Count; i++)
             {
                 plans[i].Index = skipCount + i + 1;
-            }
-        }
-
-        /// <summary>
-        /// 生成模拟数据列表
-        /// </summary>
-        private List<ProductplanModel> GenerateMockData(int skipCount, int maxResultCount, string keyword = "")
-        {
-            var mockData = new List<ProductplanModel>();
-            var random = new Random();
-            
-            // 模拟产品名称列表
-            var productNames = new[] { "智能手机", "平板电脑", "笔记本电脑", "智能手表", "无线耳机", "充电器", "数据线", "保护壳" };
-            var sourceTypes = new[] { "销售订单", "库存补充", "预测订单", "紧急订单" };
-            var specifications = new[] { "标准版", "高配版", "豪华版", "经济版", "定制版" };
-
-            for (int i = 1; i <= maxResultCount; i++)
-            {
-                var index = skipCount + i;
-                var productName = productNames[random.Next(productNames.Length)];
-                var planNumber = $"PLAN{DateTime.Now:yyyyMM}{index:D3}";
                 
-                // 如果有搜索关键字，模拟匹配逻辑
-                if (!string.IsNullOrWhiteSpace(keyword) && 
-                    !planNumber.Contains(keyword, StringComparison.OrdinalIgnoreCase) &&
-                    !productName.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var plan = new ProductplanModel
-                {
-                    Id = $"plan_{index:D3}",
-                    Index = index,
-                    PlanNumber = planNumber,
-                    PlanName = $"{productName}生产计划{index}",
-                    ProductName = productName,
-                    ProductNumber = $"PROD{index:D3}",
-                    ProductType = "标准产品",
-                    Specification = specifications[random.Next(specifications.Length)],
-                    Unit = "件",
-                    PlanQuantity = random.Next(50, 1000),
-                    SourceType = sourceTypes[random.Next(sourceTypes.Length)],
-                    OrderNumber = $"SO{DateTime.Now:yyyyMM}{index:D4}",
-                    BomId = $"BOM{index:D3}",
-                    Status = random.Next(0, 5),
-                    Remark = $"这是第{index}个生产计划的备注信息"
-                };
-
-                // 设置时间
-                var baseDate = DateTime.Now;
-                plan.PlanStartTime = baseDate.AddDays(random.Next(1, 15));
-                plan.PlanEndTime = plan.PlanStartTime?.AddDays(random.Next(10, 30));
-                plan.RequiredDate = plan.PlanEndTime?.AddDays(random.Next(5, 15));
-
-                mockData.Add(plan);
+                // 调试信息：验证planQuantity的decimal转换
+                System.Diagnostics.Debug.WriteLine($"📊 计划 {plans[i].Index}: " +
+                    $"编号={plans[i].PlanNumber}, " +
+                    $"名称={plans[i].PlanName}, " +
+                    $"数量={plans[i].PlanQuantity:F2} (decimal), " +
+                    $"状态={plans[i].Status} (int)");
             }
-
-            return mockData;
-        }
-
-        /// <summary>
-        /// 获取模拟数据总数
-        /// </summary>
-        private (int totalCount, int totalPage) GetMockDataCount(string keyword = "")
-        {
-            // 模拟总数据量
-            var totalCount = string.IsNullOrWhiteSpace(keyword) ? 156 : 23; // 有搜索条件时返回较少数量
-            var pageSize = 10;
-            var totalPage = (int)Math.Ceiling((double)totalCount / pageSize);
-            
-            return (totalCount, totalPage);
-        }
-
-        /// <summary>
-        /// 根据ID生成模拟数据
-        /// </summary>
-        private ProductplanModel GenerateMockDataById(string id)
-        {
-            var random = new Random();
-            var productNames = new[] { "智能手机", "平板电脑", "笔记本电脑", "智能手表", "无线耳机" };
-            var productName = productNames[random.Next(productNames.Length)];
-
-            return new ProductplanModel
-            {
-                Id = id,
-                PlanNumber = $"PLAN{DateTime.Now:yyyyMM}001",
-                PlanName = $"{productName}详细生产计划",
-                ProductName = productName,
-                ProductNumber = "PROD001",
-                ProductType = "标准产品",
-                Specification = "高配版",
-                Unit = "件",
-                PlanQuantity = 500,
-                SourceType = "销售订单",
-                OrderNumber = $"SO{DateTime.Now:yyyyMM}0001",
-                BomId = "BOM001",
-                PlanStartTime = DateTime.Now.AddDays(1),
-                PlanEndTime = DateTime.Now.AddDays(20),
-                RequiredDate = DateTime.Now.AddDays(30),
-                Status = 1, // 进行中
-                Remark = "这是一个详细的生产计划示例，包含完整的产品信息和时间安排。"
-            };
         }
 
         #endregion
