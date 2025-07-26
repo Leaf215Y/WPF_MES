@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Collections.Generic;
 using System.Linq;
 using WPF_MVVM_Test.MVVM_Model;
-using WPF_MVVM_Test.Services;
+using WPF_MVVM_Test.Services.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {

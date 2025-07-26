@@ -8,6 +8,7 @@ using System.Windows;
 using System;
 using System.Collections.ObjectModel;
 using WPF_MVVM_Test.Services;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
