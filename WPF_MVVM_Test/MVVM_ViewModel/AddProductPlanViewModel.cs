@@ -1,0 +1,569 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using WPF_MVVM_Test.MVVM_Model;
+
+namespace WPF_MVVM_Test.MVVM_ViewModel
+{
+    /// <summary>
+    /// 新增生产计划ViewModel
+    /// </summary>
+    public class AddProductPlanViewModel : BaseViewModel
+    {
+        #region 事件
+        /// <summary>
+        /// 请求返回列表页面事件 - 使用ProductPlanViewModel的导航事件
+        /// </summary>
+        public static event Action? RequestBackToList;
+        #endregion
+
+        #region 私有字段
+        private Guid _id = Guid.NewGuid();
+        private string _planNumber = string.Empty;
+        private string _planName = string.Empty;
+        private Guid _bomId = Guid.Empty;  // 不显示，后续BOM选择时赋值
+        private string _orderNumber = string.Empty;
+        private string _productName = string.Empty;
+        private string _productNumber = string.Empty;
+        private string _specification = string.Empty;
+        private string _productType = string.Empty;
+        private string _unit = string.Empty;
+        private decimal _planQuantity = 0;
+        private DateTime _planStartTime = DateTime.Today;
+        private DateTime _planEndTime = DateTime.Today.AddDays(7);
+        private DateTime _requiredDate = DateTime.Today.AddDays(10);
+        private string? _remark = string.Empty;
+        private int _status = 0;  // 默认未分解，不显示
+        private string? _attachment = string.Empty;
+        private string _selectedSourceType = "销售订单";
+        private bool _isAutoGenerateNumber = false;
+        private string _selectedBomInfo = "暂无数据";
+        private bool _showBomWarning = true;
+        private bool _hasBomComponents = false;
+        private ObservableCollection<BomComponent> _bomComponents = new();
+        #endregion
+
+        #region 公共属性
+        /// <summary>
+        /// 计划编号
+        /// </summary>
+        public string PlanNumber
+        {
+            get => _planNumber;
+            set => SetProperty(ref _planNumber, value);
+        }
+
+        /// <summary>
+        /// 计划名称
+        /// </summary>
+        public string PlanName
+        {
+            get => _planName;
+            set => SetProperty(ref _planName, value);
+        }
+
+        /// <summary>
+        /// 订单编号
+        /// </summary>
+        public string OrderNumber
+        {
+            get => _orderNumber;
+            set => SetProperty(ref _orderNumber, value);
+        }
+
+        /// <summary>
+        /// 成品名称
+        /// </summary>
+        public string ProductName
+        {
+            get => _productName;
+            set => SetProperty(ref _productName, value);
+        }
+
+        /// <summary>
+        /// 成品编号
+        /// </summary>
+        public string ProductNumber
+        {
+            get => _productNumber;
+            set => SetProperty(ref _productNumber, value);
+        }
+
+        /// <summary>
+        /// 规格型号
+        /// </summary>
+        public string Specification
+        {
+            get => _specification;
+            set => SetProperty(ref _specification, value);
+        }
+
+        /// <summary>
+        /// 成品类型
+        /// </summary>
+        public string ProductType
+        {
+            get => _productType;
+            set => SetProperty(ref _productType, value);
+        }
+
+        /// <summary>
+        /// 单位
+        /// </summary>
+        public string Unit
+        {
+            get => _unit;
+            set => SetProperty(ref _unit, value);
+        }
+
+        /// <summary>
+        /// 计划数量
+        /// </summary>
+        public decimal PlanQuantity
+        {
+            get => _planQuantity;
+            set => SetProperty(ref _planQuantity, value);
+        }
+
+        /// <summary>
+        /// 开工时间
+        /// </summary>
+        public DateTime PlanStartTime
+        {
+            get => _planStartTime;
+            set => SetProperty(ref _planStartTime, value);
+        }
+
+        /// <summary>
+        /// 完工时间
+        /// </summary>
+        public DateTime PlanEndTime
+        {
+            get => _planEndTime;
+            set => SetProperty(ref _planEndTime, value);
+        }
+
+        /// <summary>
+        /// 需求日期
+        /// </summary>
+        public DateTime RequiredDate
+        {
+            get => _requiredDate;
+            set => SetProperty(ref _requiredDate, value);
+        }
+
+        /// <summary>
+        /// 备注
+        /// </summary>
+        public string Remark
+        {
+            get => _remark;
+            set => SetProperty(ref _remark, value);
+        }
+
+        /// <summary>
+        /// 选中的来源类型
+        /// </summary>
+        public string SelectedSourceType
+        {
+            get => _selectedSourceType;
+            set => SetProperty(ref _selectedSourceType, value);
+        }
+
+        /// <summary>
+        /// 是否自动生成编号
+        /// </summary>
+        public bool IsAutoGenerateNumber
+        {
+            get => _isAutoGenerateNumber;
+            set => SetProperty(ref _isAutoGenerateNumber, value);
+        }
+
+        /// <summary>
+        /// 来源类型选项
+        /// </summary>
+        public List<SourceTypeOption> SourceTypes { get; }
+
+        /// <summary>
+        /// 已上传文件列表
+        /// </summary>
+        public ObservableCollection<UploadedFile> UploadedFiles { get; }
+
+        /// <summary>
+        /// 选中的BOM信息
+        /// </summary>
+        public string SelectedBomInfo
+        {
+            get => _selectedBomInfo;
+            set => SetProperty(ref _selectedBomInfo, value);
+        }
+
+        /// <summary>
+        /// 是否显示BOM警告
+        /// </summary>
+        public bool ShowBomWarning
+        {
+            get => _showBomWarning;
+            set => SetProperty(ref _showBomWarning, value);
+        }
+
+        /// <summary>
+        /// 是否有BOM组件
+        /// </summary>
+        public bool HasBomComponents
+        {
+            get => _hasBomComponents;
+            set => SetProperty(ref _hasBomComponents, value);
+        }
+
+        /// <summary>
+        /// BOM组件列表
+        /// </summary>
+        public ObservableCollection<BomComponent> BomComponents
+        {
+            get => _bomComponents;
+            set => SetProperty(ref _bomComponents, value);
+        }
+        #endregion
+
+        #region 公共属性 - 隐藏字段
+        /// <summary>
+        /// 主键ID - 不显示在页面，由后端生成
+        /// </summary>
+        public Guid Id
+        {
+            get => _id;
+            set => SetProperty(ref _id, value);
+        }
+
+        /// <summary>
+        /// BOM ID - 不显示在页面，选择BOM时赋值
+        /// </summary>
+        public Guid BomId
+        {
+            get => _bomId;
+            set => SetProperty(ref _bomId, value);
+        }
+
+        /// <summary>
+        /// 状态 - 不显示在页面，默认为0(未分解)
+        /// </summary>
+        public int Status
+        {
+            get => _status;
+            set => SetProperty(ref _status, value);
+        }
+
+        /// <summary>
+        /// 来源类型 - 对应SelectedSourceType的值
+        /// </summary>
+        public string SourceType => SelectedSourceType;
+        #endregion
+
+        #region 命令
+        public ICommand GenerateNumberCommand { get; }
+        public ICommand SelectOrderCommand { get; }
+        public ICommand SelectProductCommand { get; }
+        public ICommand SaveCommand { get; }
+        public ICommand SelectFileCommand { get; }
+        public ICommand RemoveFileCommand { get; }
+        public ICommand SelectBomCommand { get; }
+        #endregion
+
+        #region 构造函数
+        public AddProductPlanViewModel()
+        {
+            // 初始化集合
+            UploadedFiles = new ObservableCollection<UploadedFile>();
+
+            // 初始化来源类型选项
+            SourceTypes = new List<SourceTypeOption>
+            {
+                new SourceTypeOption { Value = "销售订单", Text = "销售订单" },
+                new SourceTypeOption { Value = "生产订单", Text = "生产订单" },
+                new SourceTypeOption { Value = "库存补充", Text = "库存补充" },
+                new SourceTypeOption { Value = "其他", Text = "其他" }
+            };
+
+            // 初始化命令
+            GenerateNumberCommand = CreateCommand(GenerateNumber);
+            SelectOrderCommand = CreateCommand(SelectOrder);
+            SelectProductCommand = CreateCommand(SelectProduct);
+            SaveCommand = CreateCommand(Save);
+            SelectFileCommand = CreateCommand(SelectFile);
+            RemoveFileCommand = CreateCommand<UploadedFile>(RemoveFile);
+            SelectBomCommand = CreateCommand(SelectBom);
+
+            // 设置默认值
+            PlanStartTime = DateTime.Today;
+            PlanEndTime = DateTime.Today.AddDays(7);
+            RequiredDate = DateTime.Today.AddDays(10);
+        }
+        #endregion
+
+        #region 私有方法
+
+
+        /// <summary>
+        /// 生成系统编号
+        /// </summary>
+        private void GenerateNumber()
+        {
+            // 生成格式：SCJH + 年月日时分秒毫秒
+            // 左半部分：SCJH（生产计划缩写）
+            // 右半部分：年月日时分秒毫秒（yyyyMMddHHmmssfff）
+            var now = DateTime.Now;
+            var timestamp = now.ToString("yyyyMMddHHmmssfff");
+            PlanNumber = $"SCJH{timestamp}";
+            IsAutoGenerateNumber = true;
+
+            // 显示生成成功的提示
+            System.Windows.MessageBox.Show($"已生成系统编号：{PlanNumber}", "系统编号生成",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }
+
+        /// <summary>
+        /// 选择订单
+        /// </summary>
+        private void SelectOrder()
+        {
+            try
+            {
+                var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.SelectSalesOrderDialog();
+                
+                // 设置父窗口
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    dialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                // 显示对话框
+                if (dialog.ShowDialog() == true && dialog.SelectedSalesOrder != null)
+                {
+                    var selectedOrder = dialog.SelectedSalesOrder;
+                    
+                    // 设置选中的订单信息
+                    OrderNumber = selectedOrder.SalesCode;
+                    
+                    // 可以根据需要设置其他相关字段
+                    if (string.IsNullOrEmpty(PlanName))
+                    {
+                        PlanName = $"{selectedOrder.SalesName}生产计划";
+                    }
+                    
+                    System.Windows.MessageBox.Show($"已选择销售订单：{selectedOrder.SalesCode} - {selectedOrder.SalesName}", "提示",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"打开销售订单选择对话框失败：{ex.Message}", "错误",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 选择成品
+        /// </summary>
+        private void SelectProduct()
+        {
+            // TODO: 实现成品选择对话框
+            System.Windows.MessageBox.Show("成品选择功能开发中...", "提示");
+        }
+
+        /// <summary>
+        /// 保存
+        /// </summary>
+        private void Save()
+        {
+            // 验证必填字段
+            if (string.IsNullOrWhiteSpace(PlanNumber))
+            {
+                System.Windows.MessageBox.Show("请输入计划编号！", "验证失败");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(PlanName))
+            {
+                System.Windows.MessageBox.Show("请输入计划名称！", "验证失败");
+                return;
+            }
+
+            // 创建生产计划对象
+            var productPlan = new AddProductplanModel
+            {
+                Id = Id,  // 如果需要后端生成，可以传 Guid.Empty
+                PlanNumber = PlanNumber,
+                PlanName = PlanName,
+                BomId = BomId,  // 如果未选择BOM，值为 Guid.Empty
+                SourceType = SourceType,
+                OrderNumber = OrderNumber,
+                ProductName = ProductName,
+                ProductNumber = ProductNumber,
+                ProductType = ProductType,
+                Specification = Specification,
+                Unit = Unit,
+                PlanQuantity = PlanQuantity,
+                PlanStartTime = PlanStartTime,
+                PlanEndTime = PlanEndTime,
+                RequiredDate = RequiredDate,
+                Remark = Remark,
+                Status = 0,  // 默认未分解
+                Attachment = GetAttachmentString()  // 处理附件
+            };
+
+            // TODO: 调用服务保存到数据库
+            // await _productPlanService.CreateAsync(productPlan);
+            
+            System.Windows.MessageBox.Show("保存成功！", "提示", 
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            
+            // 保存成功后返回列表页面
+            BackToList();
+        }
+
+        /// <summary>
+        /// 获取附件字符串
+        /// </summary>
+        private string GetAttachmentString()
+        {
+            if (UploadedFiles.Count == 0)
+                return string.Empty;
+            
+            // 将附件路径用分号分隔
+            return string.Join(";", UploadedFiles.Select(f => f.FilePath));
+        }
+
+        /// <summary>
+        /// 返回列表页面
+        /// </summary>
+        private void BackToList()
+        {
+            // 通过事件通知主窗口切换页面
+            var mainWindow = System.Windows.Application.Current.MainWindow;
+            if (mainWindow?.DataContext is MainWindowViewModel mainViewModel)
+            {
+                if (mainViewModel.ShowProductPlanCommand.CanExecute(null))
+                {
+                    mainViewModel.ShowProductPlanCommand.Execute(null);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 选择文件
+        /// </summary>
+        private void SelectFile()
+        {
+            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "选择附件",
+                Filter = "所有支持的文件|*.docx;*.doc;*.xls;*.xlsx;*.pdf;*.rar;*.zip;*.png;*.jpg;*.jpeg|" +
+                        "Word文档|*.docx;*.doc|" +
+                        "Excel文档|*.xls;*.xlsx|" +
+                        "PDF文档|*.pdf|" +
+                        "压缩文件|*.rar;*.zip|" +
+                        "图片文件|*.png;*.jpg;*.jpeg|" +
+                        "所有文件|*.*",
+                Multiselect = true
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                foreach (var fileName in openFileDialog.FileNames)
+                {
+                    var fileInfo = new System.IO.FileInfo(fileName);
+                    var uploadedFile = new UploadedFile
+                    {
+                        FileName = fileInfo.Name,
+                        FilePath = fileName,
+                        FileSize = FormatFileSize(fileInfo.Length)
+                    };
+                    UploadedFiles.Add(uploadedFile);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 移除文件
+        /// </summary>
+        private void RemoveFile(UploadedFile file)
+        {
+            if (file != null)
+            {
+                UploadedFiles.Remove(file);
+            }
+        }
+
+        /// <summary>
+        /// 选择BOM
+        /// </summary>
+        private void SelectBom()
+        {
+            if (string.IsNullOrWhiteSpace(ProductName))
+            {
+                ShowBomWarning = true;
+                System.Windows.MessageBox.Show("请先选择成品！", "提示");
+                return;
+            }
+
+            ShowBomWarning = false;
+            
+            // TODO: 实现BOM选择对话框
+            // 模拟选择BOM后的处理
+            BomId = Guid.NewGuid();  // 实际应该是选择的BOM的ID
+            SelectedBomInfo = "已选择BOM：示例BOM_001";
+            
+            System.Windows.MessageBox.Show("BOM选择功能开发中...", "提示");
+        }
+
+        /// <summary>
+        /// 格式化文件大小
+        /// </summary>
+        private string FormatFileSize(long bytes)
+        {
+            string[] sizes = { "B", "KB", "MB", "GB" };
+            double len = bytes;
+            int order = 0;
+            while (len >= 1024 && order < sizes.Length - 1)
+            {
+                order++;
+                len = len / 1024;
+            }
+            return $"{len:0.##} {sizes[order]}";
+        }
+        #endregion
+    }
+
+    /// <summary>
+    /// 来源类型选项
+    /// </summary>
+    public class SourceTypeOption
+    {
+        public string Value { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 上传文件信息
+    /// </summary>
+    public class UploadedFile
+    {
+        public string FileName { get; set; } = string.Empty;
+        public string FilePath { get; set; } = string.Empty;
+        public string FileSize { get; set; } = string.Empty;
+    }
+
+    // BOM组件数据模型
+    public class BomComponent
+    {
+        public string ComponentName { get; set; } = string.Empty;
+        public string ComponentCode { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public string Unit { get; set; } = string.Empty;
+    }
+}
+
+
+

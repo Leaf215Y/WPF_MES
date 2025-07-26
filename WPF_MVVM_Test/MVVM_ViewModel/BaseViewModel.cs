@@ -182,6 +182,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             return new RelayCommand(() => _ = execute(), canExecute);
         }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                // 释放托管资源
+            }
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
     }
 
     /// <summary>
@@ -277,6 +291,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 当有人取消订阅时，也从全局事件中移除
             remove => CommandManager.RequerySuggested -= value;
         }
+
+        /// <summary>
+        /// 手动触发CanExecuteChanged事件
+        /// </summary>
+        public void RaiseCanExecuteChanged()
+        {
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 
     /// <summary>
@@ -345,6 +367,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             add => CommandManager.RequerySuggested += value;
             remove => CommandManager.RequerySuggested -= value;
+        }
+
+        /// <summary>
+        /// 手动触发CanExecuteChanged事件
+        /// </summary>
+        public void RaiseCanExecuteChanged()
+        {
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 }

@@ -256,6 +256,12 @@
                         <ContentControl Visibility="{Binding IsProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <pl:ProductplanList/>
                         </ContentControl>
+
+                        <!-- 新增生产计划页面 -->
+                        <ContentControl Visibility="{Binding IsAddProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <pl:AddProductPlan/>
+                        </ContentControl>
+
                         <!-- 系统设置页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsSettingsPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:SystemSettings/>

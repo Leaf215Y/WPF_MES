@@ -100,11 +100,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowUserCommand = CreateCommand(() => CurrentPage = "用户管理");
             ShowReportCommand = CreateCommand(() => CurrentPage = "报表管理");
             ShowProductPlanCommand = CreateCommand(() => CurrentPage = "生产计划");
+            ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
             // 创建刷新用户列表命令
             RefreshUsersCommand = CreateCommand(LoadUsersFromApi);
+
+            // 订阅生产计划页面的导航事件
+            ProductPlanViewModel.RequestNavigateToAddPage += () => CurrentPage = "新增生产计划";
 
             // 初始化时加载真实API数据
             LoadUsersFromApi();
@@ -282,6 +286,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsUserPageVisible));
                 OnPropertyChanged(nameof(IsReportPageVisible));
                 OnPropertyChanged(nameof(IsProductPlanPageVisible));
+                OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -294,6 +299,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowReportCommand { get; }
         public ICommand ShowSettingsCommand { get; }
         public ICommand ShowProductPlanCommand { get; }
+        public ICommand ShowAddProductPlanCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -336,6 +342,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产计划页面是否可见
         /// </summary>
         public bool IsProductPlanPageVisible => CurrentPage == "生产计划";
+
+        /// <summary>
+        /// 新增生产计划页面是否可见
+        /// </summary>
+        public bool IsAddProductPlanPageVisible => CurrentPage == "新增生产计划";
+
         /// <summary>
         /// 系统设置页面是否可见
         /// </summary>

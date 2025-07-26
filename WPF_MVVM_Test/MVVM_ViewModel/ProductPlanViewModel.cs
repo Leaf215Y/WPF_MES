@@ -15,6 +15,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
     /// </summary>
     public class ProductPlanViewModel : BaseViewModel
     {
+        #region 事件
+        /// <summary>
+        /// 请求导航到新增页面事件
+        /// </summary>
+        public static event Action? RequestNavigateToAddPage;
+        #endregion
         #region 私有字段
         private readonly ProductPlanService _productPlanService;
         private string _message = string.Empty;
@@ -268,7 +274,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand RefreshCommand { get; }
         public ICommand SearchCommand { get; }
         public ICommand ExportCommand { get; }
-        public ICommand AddCommand { get; }
+        public ICommand AddProductPlanCommand { get; }
         public ICommand EditCommand { get; }
         public ICommand DeleteCommand { get; }
         public ICommand FirstPageCommand { get; }
@@ -289,6 +295,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             RefreshCommand = CreateCommand(() => _ = LoadProductPlansAsync());
             SearchCommand = CreateCommand(() => _ = SearchProductPlansAsync());
             ClearSearchCommand = CreateCommand(() => _ = ClearSearchAsync());
+            AddProductPlanCommand = CreateCommand(NavigateToAddPage);
 
             // 分页命令 - 保持原有逻辑
             FirstPageCommand = CreateCommand(() => _ = GoToPageAsync(1), () => CanGoPreviousPage);
@@ -496,11 +503,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         }
 
         /// <summary>
-        /// 新增生产计划
+        /// 导航到新增页面
         /// </summary>
-        private void AddProductPlan()
+        private void NavigateToAddPage()
         {
-            Message = "新增功能开发中...";
+            RequestNavigateToAddPage?.Invoke();
         }
 
         /// <summary>
