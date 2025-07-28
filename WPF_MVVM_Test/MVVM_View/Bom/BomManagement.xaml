@@ -213,6 +213,34 @@
                         <DataGridTextColumn Header="备注" 
                                             Binding="{Binding Remark}" 
                                             Width="*"/>
+                        
+                        <!-- 操作列 -->
+                        <DataGridTemplateColumn Header="操作" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <!-- 分解按钮 -->
+                                        <Button Command="{Binding DataContext.DecomposeBomCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                                Content="分解"
+                                                Height="28"
+                                                Width="45"
+                                                FontSize="10"
+                                                Margin="0,0,5,0"/>
+                                        
+                                        <!-- 修改按钮 -->
+                                        <Button Command="{Binding DataContext.EditBomCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource MaterialDesignRaisedButton}"
+                                                Content="修改"
+                                                Height="28"
+                                                Width="45"
+                                                FontSize="10"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
@@ -252,6 +280,22 @@
                             Width="70"
                             Margin="0,0,5,0"
                             FontSize="11"/>
+
+                        <TextBox Text="{Binding JumpToPage, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="40"
+                                 Height="32"
+                                 FontSize="11"
+                                 TextAlignment="Center"
+                                 VerticalContentAlignment="Center"
+                                 Margin="0,0,5,0">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding GoToPageCommand}"/>
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    <TextBlock Text="页" 
+                                   VerticalAlignment="Center" 
+                                   FontSize="11" 
+                                   Margin="0,0,5,0"/>
 
                     <!-- 下一页按钮 -->
                     <Button Command="{Binding NextPageCommand}"

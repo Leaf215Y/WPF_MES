@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.Services;
+using WPF_MVVM_Test.MVVM_View.Bom;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -40,6 +41,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             FirstPageCommand = CreateCommand(ExecuteFirstPage, CanExecuteFirstPage);
             LastPageCommand = CreateCommand(ExecuteLastPage, CanExecuteLastPage);
             GoToPageCommand = CreateCommand(ExecuteGoToPage, CanExecuteGoToPage);
+            DecomposeBomCommand = CreateCommand<BomItem>(ExecuteDecomposeBom);
+            EditBomCommand = CreateCommand<BomItem>(ExecuteEditBom);
             
             // 初始加载数据
             _ = LoadBomDataAsync();
@@ -233,6 +236,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         public ICommand GoToPageCommand { get; }
 
+        /// <summary>
+        /// 分解BOM命令
+        /// </summary>
+        public ICommand DecomposeBomCommand { get; }
+
+        /// <summary>
+        /// 编辑BOM命令
+        /// </summary>
+        public ICommand EditBomCommand { get; }
+
         #endregion
 
         #region 命令执行方法
@@ -364,6 +377,36 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 执行分解BOM
+        /// </summary>
+        private void ExecuteDecomposeBom(BomItem bomItem)
+        {
+            if (bomItem == null) return;
+
+            // TODO: 实现分解BOM功能
+            MessageBox.Show($"分解BOM功能开发中...\nBOM编号: {bomItem.BomNumber}\n产品名称: {bomItem.ProductName}", 
+                          "功能提示", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        /// <summary>
+        /// 执行编辑BOM
+        /// </summary>
+        private void ExecuteEditBom(BomItem bomItem)
+        {
+            if (bomItem == null) return;
+
+            // 创建BOM编辑页面并导航
+            var editWindow = new BomEditWindow(bomItem);
+            editWindow.ShowDialog();
+
+            // 如果编辑成功，刷新数据
+            if (editWindow.DialogResult == true)
+            {
+                _ = LoadBomDataAsync();
+            }
         }
 
         #endregion
