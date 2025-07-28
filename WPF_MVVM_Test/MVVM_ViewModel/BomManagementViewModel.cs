@@ -21,6 +21,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         private int _totalCount = 0;
         private int _totalPage = 0;
         private bool _isLoading = false;
+        private string _jumpToPage = "";
+        private readonly int[] _pageSizeOptions = { 10, 20, 50, 100 };
 
         /// <summary>
         /// 构造函数
@@ -35,6 +37,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             RefreshCommand = CreateCommand(ExecuteRefresh);
             PreviousPageCommand = CreateCommand(ExecutePreviousPage, CanExecutePreviousPage);
             NextPageCommand = CreateCommand(ExecuteNextPage, CanExecuteNextPage);
+            FirstPageCommand = CreateCommand(ExecuteFirstPage, CanExecuteFirstPage);
+            LastPageCommand = CreateCommand(ExecuteLastPage, CanExecuteLastPage);
+            GoToPageCommand = CreateCommand(ExecuteGoToPage, CanExecuteGoToPage);
             
             // 初始加载数据
             _ = LoadBomDataAsync();
@@ -76,8 +81,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 if (SetProperty(ref _currentPageIndex, value))
                 {
                     OnPropertyChanged(nameof(PageInfo));
+                    // 通知所有分页相关的命令状态更新
                     OnPropertyChanged(nameof(CanExecutePreviousPage));
                     OnPropertyChanged(nameof(CanExecuteNextPage));
+                    OnPropertyChanged(nameof(CanExecuteFirstPage));
+                    OnPropertyChanged(nameof(CanExecuteLastPage));
+                    OnPropertyChanged(nameof(CanExecuteGoToPage));
                 }
             }
         }
@@ -88,8 +97,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public int PageSize
         {
             get => _pageSize;
-            set => SetProperty(ref _pageSize, value);
+            set
+            {
+                if (SetProperty(ref _pageSize, value))
+                {
+                    // 当每页大小改变时，重置到第一页并重新加载数据
+                    CurrentPageIndex = 1;
+                    _ = LoadBomDataAsync();
+                }
+            }
         }
+
+        /// <summary>
+        /// 每页大小选项
+        /// </summary>
+        public int[] PageSizeOptions => _pageSizeOptions;
 
         /// <summary>
         /// 总记录数
@@ -117,7 +139,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 if (SetProperty(ref _totalPage, value))
                 {
                     OnPropertyChanged(nameof(PageInfo));
+                    // 通知所有分页相关的命令状态更新
                     OnPropertyChanged(nameof(CanExecuteNextPage));
+                    OnPropertyChanged(nameof(CanExecuteLastPage));
+                    OnPropertyChanged(nameof(CanExecuteGoToPage));
                 }
             }
         }
@@ -128,13 +153,46 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public bool IsLoading
         {
             get => _isLoading;
-            set => SetProperty(ref _isLoading, value);
+            set
+            {
+                if (SetProperty(ref _isLoading, value))
+                {
+                    OnPropertyChanged(nameof(PageInfo));
+                    // 通知所有分页相关的命令状态更新
+                    OnPropertyChanged(nameof(CanExecutePreviousPage));
+                    OnPropertyChanged(nameof(CanExecuteNextPage));
+                    OnPropertyChanged(nameof(CanExecuteFirstPage));
+                    OnPropertyChanged(nameof(CanExecuteLastPage));
+                    OnPropertyChanged(nameof(CanExecuteGoToPage));
+                }
+            }
         }
 
         /// <summary>
         /// 分页信息显示
         /// </summary>
-        public string PageInfo => $"第 {CurrentPageIndex} 页，共 {TotalPage} 页，总计 {TotalCount} 条记录";
+        public string PageInfo 
+        {
+            get
+            {
+                if (IsLoading)
+                    return "正在加载数据...";
+                
+                if (TotalCount == 0)
+                    return "暂无数据";
+                
+                return $"第 {CurrentPageIndex} 页，共 {TotalPage} 页，总计 {TotalCount} 条记录";
+            }
+        }
+
+        /// <summary>
+        /// 跳转页码输入
+        /// </summary>
+        public string JumpToPage
+        {
+            get => _jumpToPage;
+            set => SetProperty(ref _jumpToPage, value);
+        }
 
         #endregion
 
@@ -159,6 +217,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 下一页命令
         /// </summary>
         public ICommand NextPageCommand { get; }
+
+        /// <summary>
+        /// 首页命令
+        /// </summary>
+        public ICommand FirstPageCommand { get; }
+
+        /// <summary>
+        /// 末页命令
+        /// </summary>
+        public ICommand LastPageCommand { get; }
+
+        /// <summary>
+        /// 跳转到指定页命令
+        /// </summary>
+        public ICommand GoToPageCommand { get; }
 
         #endregion
 
@@ -219,6 +292,78 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         private bool CanExecuteNextPage()
         {
             return CurrentPageIndex < TotalPage && !IsLoading;
+        }
+
+        /// <summary>
+        /// 执行首页
+        /// </summary>
+        private async void ExecuteFirstPage()
+        {
+            if (CanExecuteFirstPage())
+            {
+                CurrentPageIndex = 1;
+                await LoadBomDataAsync();
+            }
+        }
+
+        /// <summary>
+        /// 执行末页
+        /// </summary>
+        private async void ExecuteLastPage()
+        {
+            if (CanExecuteLastPage())
+            {
+                CurrentPageIndex = TotalPage;
+                await LoadBomDataAsync();
+            }
+        }
+
+        /// <summary>
+        /// 执行跳转到指定页
+        /// </summary>
+        private async void ExecuteGoToPage()
+        {
+            if (CanExecuteGoToPage())
+            {
+                if (int.TryParse(JumpToPage, out int pageNumber))
+                {
+                    CurrentPageIndex = pageNumber;
+                    await LoadBomDataAsync();
+                    JumpToPage = ""; // 清空输入框
+                }
+            }
+        }
+
+        /// <summary>
+        /// 判断是否可以执行首页
+        /// </summary>
+        private bool CanExecuteFirstPage()
+        {
+            return CurrentPageIndex > 1 && !IsLoading;
+        }
+
+        /// <summary>
+        /// 判断是否可以执行末页
+        /// </summary>
+        private bool CanExecuteLastPage()
+        {
+            return CurrentPageIndex < TotalPage && !IsLoading;
+        }
+
+        /// <summary>
+        /// 判断是否可以执行跳转到指定页
+        /// </summary>
+        private bool CanExecuteGoToPage()
+        {
+            if (IsLoading || string.IsNullOrWhiteSpace(JumpToPage))
+                return false;
+
+            if (int.TryParse(JumpToPage, out int pageNumber))
+            {
+                return pageNumber >= 1 && pageNumber <= TotalPage && pageNumber != CurrentPageIndex;
+            }
+
+            return false;
         }
 
         #endregion

@@ -7,7 +7,7 @@
              xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="1000">
-    
+
     <UserControl.DataContext>
         <vm:BomManagementViewModel/>
     </UserControl.DataContext>
@@ -32,15 +32,16 @@
                            FontWeight="Bold" 
                            Margin="0,0,0,15"
                            Foreground="#2E3440"/>
-                
+
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    
+
                     <!-- 产品名称搜索 -->
                     <TextBox Grid.Column="0"
                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
@@ -48,7 +49,7 @@
                              Text="{Binding ProductNameFilter, UpdateSourceTrigger=PropertyChanged}"
                              Margin="0,0,10,0"
                              Height="60"/>
-                    
+
                     <!-- BOM编号搜索 -->
                     <TextBox Grid.Column="1"
                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
@@ -56,7 +57,7 @@
                              Text="{Binding BomNumberFilter, UpdateSourceTrigger=PropertyChanged}"
                              Margin="0,0,10,0"
                              Height="60"/>
-                    
+
                     <!-- 搜索按钮 -->
                     <Button Grid.Column="2"
                             Command="{Binding SearchCommand}"
@@ -65,9 +66,9 @@
                             Height="40"
                             Width="70"
                             Margin="0,0,10,0"/>
-                    
+
                     <!-- 刷新按钮 -->
-                    <Button Grid.Column="3"
+                    <Button Grid.Column="4"
                             Command="{Binding RefreshCommand}"
                             Style="{StaticResource MaterialDesignOutlinedButton}"
                             Content="刷新"
@@ -95,7 +96,40 @@
                         </Style>
                     </ProgressBar.Style>
                 </ProgressBar>
-                
+
+                <!-- 无数据提示 -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsLoading}" Value="False"/>
+                                        <Condition Binding="{Binding BomItems.Count}" Value="0"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <materialDesign:PackIcon Kind="FileDocumentMultipleOutline" 
+                                             Width="64" 
+                                             Height="64" 
+                                             Foreground="#CCCCCC"
+                                             Margin="0,0,0,20"/>
+                    <TextBlock Text="暂无BOM数据" 
+                               FontSize="16" 
+                               Foreground="#999999"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="请尝试调整搜索条件或刷新数据" 
+                               FontSize="12" 
+                               Foreground="#CCCCCC"
+                               HorizontalAlignment="Center"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+
                 <!-- 数据表格 -->
                 <DataGrid ItemsSource="{Binding BomItems}"
                           AutoGenerateColumns="False"
@@ -107,48 +141,48 @@
                           SelectionMode="Single"
                           AlternatingRowBackground="#F8F9FA"
                           FontSize="12">
-                    
+
                     <DataGrid.Columns>
                         <!-- BOM编号 -->
                         <DataGridTextColumn Header="BOM编号" 
                                             Binding="{Binding BomNumber}" 
                                             Width="120"/>
-                        
+
                         <!-- 产品名称 -->
                         <DataGridTextColumn Header="产品名称" 
                                             Binding="{Binding ProductName}" 
                                             Width="150"/>
-                        
+
                         <!-- 版本 -->
                         <DataGridTextColumn Header="版本" 
                                             Binding="{Binding Version}" 
                                             Width="80"/>
-                        
+
                         <!-- 颜色代码 -->
                         <DataGridTextColumn Header="颜色代码" 
                                             Binding="{Binding ColorCode}" 
                                             Width="100"/>
-                        
+
                         <!-- 单位 -->
                         <DataGridTextColumn Header="单位" 
                                             Binding="{Binding Unit}" 
                                             Width="60"/>
-                        
+
                         <!-- 日产量 -->
                         <DataGridTextColumn Header="日产量" 
                                             Binding="{Binding DailyOutput, StringFormat=F3}" 
                                             Width="80"/>
-                        
+
                         <!-- 工艺路线 -->
                         <DataGridTextColumn Header="工艺路线" 
                                             Binding="{Binding ProcessRouteName}" 
                                             Width="120"/>
-                        
+
                         <!-- 项目数量 -->
                         <DataGridTextColumn Header="项目数量" 
                                             Binding="{Binding ItemCount}" 
                                             Width="80"/>
-                        
+
                         <!-- 是否默认 -->
                         <DataGridTemplateColumn Header="默认" Width="60">
                             <DataGridTemplateColumn.CellTemplate>
@@ -169,12 +203,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        
+
                         <!-- 创建时间 -->
                         <DataGridTextColumn Header="创建时间" 
                                             Binding="{Binding CreatedTime, StringFormat=yyyy-MM-dd HH:mm}" 
                                             Width="130"/>
-                        
+
                         <!-- 备注 -->
                         <DataGridTextColumn Header="备注" 
                                             Binding="{Binding Remark}" 
@@ -191,28 +225,51 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                
+
                 <!-- 分页信息 -->
                 <TextBlock Grid.Column="0"
                            Text="{Binding PageInfo}"
                            VerticalAlignment="Center"
                            FontSize="12"
                            Foreground="#666"/>
-                
-                <!-- 分页按钮 -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+
+                <!-- 分页控件 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 首页按钮 -->
+                    <Button Command="{Binding FirstPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="首页"
+                            Height="32"
+                            Width="60"
+                            Margin="0,0,5,0"
+                            FontSize="11"/>
+
+                    <!-- 上一页按钮 -->
                     <Button Command="{Binding PreviousPageCommand}"
                             Style="{StaticResource MaterialDesignOutlinedButton}"
                             Content="上一页"
                             Height="32"
                             Width="70"
-                            Margin="0,0,10,0"/>
-                    
+                            Margin="0,0,5,0"
+                            FontSize="11"/>
+
+                    <!-- 下一页按钮 -->
                     <Button Command="{Binding NextPageCommand}"
                             Style="{StaticResource MaterialDesignOutlinedButton}"
                             Content="下一页"
                             Height="32"
-                            Width="70"/>
+                            Width="60"
+                            Margin="5,0,5,0"
+                            FontSize="11"/>
+
+                    <!-- 末页按钮 -->
+                    <Button Command="{Binding LastPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="末页"
+                            Height="32"
+                            Width="50"
+                            Margin="0,0,0,0"
+                            FontSize="11"/>
                 </StackPanel>
             </Grid>
         </materialDesign:Card>
