@@ -6,9 +6,9 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
-using WPF_MVVM_Test.Services;
+using WPF_MVVM_Test.Services.Plan;
 
-namespace WPF_MVVM_Test.MVVM_Model
+namespace WPF_MVVM_Test.MVVM_Model.Plan
 {
     public class ProductplanModel:INotifyPropertyChanged
     {

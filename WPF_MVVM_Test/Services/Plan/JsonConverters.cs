@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WPF_MVVM_Test.Services
+namespace WPF_MVVM_Test.Services.Plan
 {
     /// <summary>
     /// 字符串到Decimal的JSON转换器 - 专门用于planQuantity字段

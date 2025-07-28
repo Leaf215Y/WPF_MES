@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using WPF_MVVM_Test.MVVM_ViewModel;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.MVVM_View.Productplan
 {
