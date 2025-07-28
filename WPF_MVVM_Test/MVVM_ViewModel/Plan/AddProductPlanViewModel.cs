@@ -403,52 +403,81 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         /// <summary>
         /// 保存
         /// </summary>
-        private void Save()
+        private async void Save()
         {
-            // 验证必填字段
-            if (string.IsNullOrWhiteSpace(PlanNumber))
+            try
             {
-                System.Windows.MessageBox.Show("请输入计划编号！", "验证失败");
-                return;
+                // 验证必填字段
+                if (string.IsNullOrWhiteSpace(PlanNumber))
+                {
+                    System.Windows.MessageBox.Show("请输入计划编号！", "验证失败");
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(PlanName))
+                {
+                    System.Windows.MessageBox.Show("请输入计划名称！", "验证失败");
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(ProductName))
+                {
+                    System.Windows.MessageBox.Show("请选择产品！", "验证失败");
+                    return;
+                }
+
+                if (PlanQuantity <= 0)
+                {
+                    System.Windows.MessageBox.Show("请输入有效的计划数量！", "验证失败");
+                    return;
+                }
+
+                // 创建生产计划对象
+                var productPlan = new AddProductplanModel
+                {
+                    Id = Guid.Empty,  // 后端生成ID
+                    PlanNumber = PlanNumber,
+                    PlanName = PlanName,
+                    BomId = BomId,
+                    SourceType = SourceType,
+                    OrderNumber = OrderNumber,
+                    ProductName = ProductName,
+                    ProductNumber = ProductNumber,
+                    ProductType = ProductType,
+                    Specification = Specification,
+                    Unit = Unit,
+                    PlanQuantity = PlanQuantity,
+                    PlanStartTime = PlanStartTime,
+                    PlanEndTime = PlanEndTime,
+                    RequiredDate = RequiredDate,
+                    Remark = Remark,
+                    Status = 0,  // 默认未分解
+                    Attachment = GetAttachmentString()
+                };
+
+                // 调用服务保存到数据库
+                using var service = new WPF_MVVM_Test.Services.Plan.ProductPlanService();
+                var success = await service.CreateProductPlanAsync(productPlan);
+
+                if (success)
+                {
+                    System.Windows.MessageBox.Show("生产计划创建成功！", "提示", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    
+                    // 保存成功后返回列表页面
+                    BackToList();
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show("创建失败，请重试！", "错误", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
             }
-
-            if (string.IsNullOrWhiteSpace(PlanName))
+            catch (Exception ex)
             {
-                System.Windows.MessageBox.Show("请输入计划名称！", "验证失败");
-                return;
+                System.Windows.MessageBox.Show($"保存失败：{ex.Message}", "错误", 
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
-
-            // 创建生产计划对象
-            var productPlan = new AddProductplanModel
-            {
-                Id = Id,  // 如果需要后端生成，可以传 Guid.Empty
-                PlanNumber = PlanNumber,
-                PlanName = PlanName,
-                BomId = BomId,  // 如果未选择BOM，值为 Guid.Empty
-                SourceType = SourceType,
-                OrderNumber = OrderNumber,
-                ProductName = ProductName,
-                ProductNumber = ProductNumber,
-                ProductType = ProductType,
-                Specification = Specification,
-                Unit = Unit,
-                PlanQuantity = PlanQuantity,
-                PlanStartTime = PlanStartTime,
-                PlanEndTime = PlanEndTime,
-                RequiredDate = RequiredDate,
-                Remark = Remark,
-                Status = 0,  // 默认未分解
-                Attachment = GetAttachmentString()  // 处理附件
-            };
-
-            // TODO: 调用服务保存到数据库
-            // await _productPlanService.CreateAsync(productPlan);
-            
-            System.Windows.MessageBox.Show("保存成功！", "提示", 
-                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-            
-            // 保存成功后返回列表页面
-            BackToList();
         }
 
         /// <summary>
@@ -559,9 +588,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                 if (dialog.ShowDialog() == true && dialog.SelectedBom != null)
                 {
                     var selectedBom = dialog.SelectedBom;
-                    BomId = Guid.NewGuid();  // 实际应该是选择的BOM的ID
+                    if(Guid.TryParse(selectedBom.Id, out var bomGuid))
+                        BomId = bomGuid;
+                    else
+                        BomId = Guid.Empty; // 或者根据实际情况处理
                     SelectedBomInfo = $"已选择BOM：{selectedBom.BomCode} 版本：{selectedBom.Version}";
-                    
                     System.Windows.MessageBox.Show($"已选择BOM：{selectedBom.BomCode}", "提示",
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                 }

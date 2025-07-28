@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using WPF_MVVM_Test.Services.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
@@ -14,6 +15,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         private int _currentPage = 1;
         private int _totalCount = 0;
         private readonly int _pageSize = 10;
+        private string _productNameFilter = string.Empty;
+        private string _bomNumberFilter = string.Empty;
+        private string _jumpPage = "";
 
         public ProductBomInfo ProductInfo
         {
@@ -55,8 +59,26 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         public ICommand PreviousPageCommand { get; }
         public ICommand NextPageCommand { get; }
         public ICommand GoToPageCommand { get; }
-        public ICommand TakeOverCommand { get; }
+        public ICommand CancelCommand { get; }
         public ICommand ConfirmCommand { get; }
+        public ICommand SearchCommand { get; }
+
+        public string ProductNameFilter
+        {
+            get => _productNameFilter;
+            set => SetProperty(ref _productNameFilter, value);
+        }
+        public string BomNumberFilter
+        {
+            get => _bomNumberFilter;
+            set => SetProperty(ref _bomNumberFilter, value);
+        }
+
+        public string JumpPage
+        {
+            get => _jumpPage;
+            set => SetProperty(ref _jumpPage, value);
+        }
 
         public SelectBomViewModel(ProductBomInfo productInfo)
         {
@@ -65,37 +87,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
             PreviousPageCommand = CreateCommand(PreviousPage);
             NextPageCommand = CreateCommand(NextPage);
             GoToPageCommand = CreateCommand<string>(GoToPage);
-            TakeOverCommand = CreateCommand(TakeOver);
+            CancelCommand = CreateCommand(Cancel);
             ConfirmCommand = CreateCommand(Confirm);
+            SearchCommand = CreateCommand(Search);
 
             LoadBomData();
         }
 
-        private void LoadBomData()
+        private async void LoadBomData()
         {
-            // 模拟BOM数据
-            var testBomData = new List<BomModel>();
-            for (int i = 1; i <= 50; i++)
-            {
-                testBomData.Add(new BomModel
-                {
-                    Index = i,
-                    BomCode = "BOM02221245",
-                    Version = (1.0 + i * 0.1).ToString("F1"),
-                    IsDefaultBom = i <= 5 ? "是" : "否",
-                    Quantity = 500
-                });
-            }
-
-            // 分页处理
-            var pagedData = testBomData
-                .Skip((CurrentPage - 1) * _pageSize)
-                .Take(_pageSize)
-                .ToList();
-
-            BomList = new ObservableCollection<BomModel>(pagedData);
-            TotalCount = testBomData.Count;
-
+            using var service = new BomService();
+            var (boms, totalCount, totalPage) = await service.GetBomsAsync(CurrentPage, _pageSize, ProductNameFilter, BomNumberFilter);
+            BomList = new ObservableCollection<BomModel>(boms);
+            TotalCount = totalCount;
             OnPropertyChanged(nameof(TotalPage));
             OnPropertyChanged(nameof(PageInfo));
             OnPropertyChanged(nameof(CanGoPreviousPage));
@@ -127,11 +131,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                 CurrentPage = page;
                 LoadBomData();
             }
+            JumpPage = string.Empty;
         }
 
-        private void TakeOver()
+        private void Cancel()
         {
-            System.Windows.MessageBox.Show("接管功能开发中...", "提示");
+            // 关闭对话框并返回false
+            foreach (System.Windows.Window window in System.Windows.Application.Current.Windows)
+            {
+                if (window is WPF_MVVM_Test.MVVM_View.Dialog.SelectBomDialog dialog)
+                {
+                    dialog.DialogResult = false;
+                    dialog.Close();
+                    break;
+                }
+            }
         }
 
         private void Confirm()
@@ -153,6 +167,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                     break;
                 }
             }
+        }
+
+        private void Search()
+        {
+            CurrentPage = 1;
+            LoadBomData();
         }
     }
 }

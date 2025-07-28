@@ -184,6 +184,45 @@ namespace WPF_MVVM_Test.Services.Plan
             }
         }
 
+        /// <summary>
+        /// 创建生产计划
+        /// </summary>
+        /// <param name="productPlan">生产计划数据</param>
+        /// <returns>创建结果</returns>
+        public async Task<bool> CreateProductPlanAsync(AddProductplanModel productPlan)
+        {
+            try
+            {
+                var jsonContent = JsonSerializer.Serialize(productPlan, _jsonOptions);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                System.Diagnostics.Debug.WriteLine($"🌐 创建生产计划请求URL: {BASE_URL}");
+                System.Diagnostics.Debug.WriteLine($"📦 请求数据: {jsonContent}");
+
+                var response = await _httpClient.PostAsync(BASE_URL, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"✅ 创建成功响应: {responseContent}");
+
+                    var apiResponse = JsonSerializer.Deserialize<BaseApiResponse>(responseContent, _jsonOptions);
+                    return apiResponse?.IsSuc == true;
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"❌ 创建失败: {response.StatusCode} - {errorContent}");
+                    throw new Exception($"创建生产计划失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"🚨 创建生产计划异常: {ex.Message}");
+                throw new Exception($"创建生产计划失败: {ex.Message}", ex);
+            }
+        }
+
         #region 私有辅助方法
 
         /// <summary>

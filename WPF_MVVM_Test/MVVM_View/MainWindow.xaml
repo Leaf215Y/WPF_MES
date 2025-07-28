@@ -185,7 +185,7 @@
                              HorizontalContentAlignment="Left"
                              Margin="10,5"
                              Cursor="Hand"/>
-                    
+
                     <Button Command="{Binding ShowSettingsCommand}"
                             Content="⚙️ 系统设置"
                             Height="50"

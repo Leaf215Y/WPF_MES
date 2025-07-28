@@ -355,7 +355,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public bool IsSettingsPageVisible => CurrentPage == "设置";
 
 
-
         /// <summary>
         /// 判断登录命令是否可执行 - 按钮的"智能开关"
         ///
