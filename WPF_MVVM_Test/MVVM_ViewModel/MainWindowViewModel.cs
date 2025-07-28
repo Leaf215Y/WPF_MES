@@ -100,6 +100,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowUserCommand = CreateCommand(() => CurrentPage = "用户管理");
             ShowReportCommand = CreateCommand(() => CurrentPage = "报表管理");
             ShowProductPlanCommand = CreateCommand(() => CurrentPage = "生产计划");
+            ShowBomCommand = CreateCommand(() => CurrentPage = "Bom管理");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -282,6 +283,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsUserPageVisible));
                 OnPropertyChanged(nameof(IsReportPageVisible));
                 OnPropertyChanged(nameof(IsProductPlanPageVisible));
+                OnPropertyChanged(nameof(IsBomPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -294,6 +296,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowReportCommand { get; }
         public ICommand ShowSettingsCommand { get; }
         public ICommand ShowProductPlanCommand { get; }
+        public ICommand ShowBomCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -332,14 +335,22 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 报表管理页面是否可见
         /// </summary>
         public bool IsReportPageVisible => CurrentPage == "报表管理";
+
         /// <summary>
         /// 生产计划页面是否可见
         /// </summary>
         public bool IsProductPlanPageVisible => CurrentPage == "生产计划";
+
+        /// <summary>
+        /// Bom管理页面是否可见
+        /// </summary>
+        public bool IsBomPageVisible => CurrentPage == "Bom管理";
+
         /// <summary>
         /// 系统设置页面是否可见
         /// </summary>
         public bool IsSettingsPageVisible => CurrentPage == "设置";
+       
 
 
 

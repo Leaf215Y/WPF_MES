@@ -185,6 +185,18 @@
                              HorizontalContentAlignment="Left"
                              Margin="10,5"
                              Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowBomCommand}"
+                            Content="📄 Bom管理"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
                     <Button Command="{Binding ShowSettingsCommand}"
                             Content="⚙️ 系统设置"
@@ -255,6 +267,10 @@
                         <!-- 生产计划页面 - 修正命名空间引用 -->
                         <ContentControl Visibility="{Binding IsProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <pl:ProductplanList/>
+                        </ContentControl>
+                        <!-- Bom管理页面 - 使用UserControl -->
+                        <ContentControl Visibility="{Binding IsBomPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <uc:BomManagement/>
                         </ContentControl>
                         <!-- 系统设置页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsSettingsPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">

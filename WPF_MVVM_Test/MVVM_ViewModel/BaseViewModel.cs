@@ -33,7 +33,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
     /// 4. 提供统一的标准 - 确保所有ViewModel行为一致
     /// 5. 提供便利工具方法 - 让子类使用更简单，代码更优雅
     /// </summary>
-    public class BaseViewModel : INotifyPropertyChanged
+    public class BaseViewModel : INotifyPropertyChanged, IDisposable
     {
         /// <summary>
         /// 属性变更事件 - 这是WPF数据绑定的"通知员"
@@ -182,6 +182,39 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             return new RelayCommand(() => _ = execute(), canExecute);
         }
+
+        #region IDisposable Support
+
+        private bool _disposed = false;
+
+        /// <summary>
+        /// 释放资源的虚方法，子类可以重写来释放自己的资源
+        /// </summary>
+        /// <param name="disposing">是否正在释放托管资源</param>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!_disposed)
+            {
+                if (disposing)
+                {
+                    // 释放托管资源
+                    // 子类在这里释放自己的资源
+                }
+
+                _disposed = true;
+            }
+        }
+
+        /// <summary>
+        /// 释放资源
+        /// </summary>
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        #endregion
     }
 
     /// <summary>
