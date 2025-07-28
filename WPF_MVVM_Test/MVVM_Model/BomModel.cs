@@ -13,7 +13,7 @@ namespace WPF_MVVM_Test.MVVM_Model
         public bool IsSystemNumber { get; set; }
         public bool IsDefault { get; set; }
         public string Version { get; set; }
-        public int ProductId { get; set; }
+        public string ProductId { get; set; }  // GUID字符串类型
         public string ProductName { get; set; }
         public string ColorCode { get; set; }
         public string Unit { get; set; }
