@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace WPF_MVVM_Test.MVVM_Model
+namespace WPF_MVVM_Test.MVVM_Model.Plan
 {
     public class AddProductplanModel
     {

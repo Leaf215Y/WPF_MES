@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Plan;
 
-namespace WPF_MVVM_Test.MVVM_ViewModel
+namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
     /// <summary>
     /// 新增生产计划ViewModel
@@ -364,12 +365,39 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         }
 
         /// <summary>
-        /// 选择成品
+        /// 选择产品
         /// </summary>
         private void SelectProduct()
         {
-            // TODO: 实现成品选择对话框
-            System.Windows.MessageBox.Show("成品选择功能开发中...", "提示");
+            try
+            {
+                var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.SelectProductDialog();
+                
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    dialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                if (dialog.ShowDialog() == true && dialog.SelectedProduct != null)
+                {
+                    var selectedProduct = dialog.SelectedProduct;
+                    
+                    // 只填充产品相关信息，不修改时间字段
+                    ProductName = selectedProduct.MaterialName;
+                    ProductNumber = selectedProduct.MaterialNumber;
+                    Specification = selectedProduct.SpecificationModel;
+                    ProductType = selectedProduct.MaterialType ?? "成品";
+                    Unit = selectedProduct.Unit;
+                    
+                    System.Windows.MessageBox.Show($"已选择产品：{selectedProduct.MaterialNumber} - {selectedProduct.MaterialName}", "提示",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"打开产品选择对话框失败：{ex.Message}", "错误",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
         }
 
         /// <summary>
@@ -510,12 +538,39 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             ShowBomWarning = false;
             
-            // TODO: 实现BOM选择对话框
-            // 模拟选择BOM后的处理
-            BomId = Guid.NewGuid();  // 实际应该是选择的BOM的ID
-            SelectedBomInfo = "已选择BOM：示例BOM_001";
-            
-            System.Windows.MessageBox.Show("BOM选择功能开发中...", "提示");
+            try
+            {
+                // 创建产品信息
+                var productInfo = new WPF_MVVM_Test.MVVM_Model.Plan.ProductBomInfo
+                {
+                    ProductName = ProductName,
+                    ProductNumber = ProductNumber,
+                    Specification = Specification,
+                    Unit = Unit
+                };
+
+                var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.SelectBomDialog(productInfo);
+                
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    dialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                if (dialog.ShowDialog() == true && dialog.SelectedBom != null)
+                {
+                    var selectedBom = dialog.SelectedBom;
+                    BomId = Guid.NewGuid();  // 实际应该是选择的BOM的ID
+                    SelectedBomInfo = $"已选择BOM：{selectedBom.BomCode} 版本：{selectedBom.Version}";
+                    
+                    System.Windows.MessageBox.Show($"已选择BOM：{selectedBom.BomCode}", "提示",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"打开BOM选择对话框失败：{ex.Message}", "错误",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
         }
 
         /// <summary>
@@ -564,6 +619,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public string Unit { get; set; } = string.Empty;
     }
 }
+
+
+
+
+
 
 
 

@@ -161,7 +161,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" Text="{Binding OrderNumber, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                             Style="{StaticResource InputTextBoxStyle}"/>
+                                             Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                                     <Button Grid.Column="1" Content="🔍" Width="50" Height="35" Margin="5,0,0,0"
                                             Background="#1890FF" Foreground="White" BorderThickness="0"
                                             Command="{Binding SelectOrderCommand}"/>
@@ -186,7 +186,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                             Style="{StaticResource InputTextBoxStyle}"/>
+                                             Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                                     <Button Grid.Column="1" Content="🔍" Width="50" Height="35" Margin="5,0,0,0"
                                             Background="#1890FF" Foreground="White" BorderThickness="0"
                                             Command="{Binding SelectProductCommand}"/>
@@ -197,7 +197,7 @@
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="成品编号" Style="{StaticResource LabelStyle}" Margin="0,0,0,8"/>
                                 <TextBox Text="{Binding ProductNumber, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                         Style="{StaticResource InputTextBoxStyle}"/>
+                                         Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                             </StackPanel>
                         </Grid>
 
@@ -213,14 +213,14 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="规格型号" Style="{StaticResource LabelStyle}" Margin="0,0,0,8"/>
                                 <TextBox Text="{Binding Specification, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                         Style="{StaticResource InputTextBoxStyle}"/>
+                                         Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                             </StackPanel>
                             
                             <!-- 成品类型 -->
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="成品类型" Style="{StaticResource LabelStyle}" Margin="0,0,0,8"/>
                                 <TextBox Text="{Binding ProductType, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                         Style="{StaticResource InputTextBoxStyle}"/>
+                                         Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                             </StackPanel>
                         </Grid>
 
@@ -236,7 +236,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="单位" Style="{StaticResource LabelStyle}" Margin="0,0,0,8"/>
                                 <TextBox Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                         Style="{StaticResource InputTextBoxStyle}"/>
+                                         Style="{StaticResource InputTextBoxStyle}" IsReadOnly="True" Background="#F5F5F5"/>
                             </StackPanel>
                             
                             <!-- 计划数量 -->
@@ -457,6 +457,12 @@
         </Border>
     </Grid>
 </UserControl>
+
+
+
+
+
+
 
 
 

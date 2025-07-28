@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using WPF_MVVM_Test.MVVM_ViewModel;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.MVVM_View.Productplan
 {

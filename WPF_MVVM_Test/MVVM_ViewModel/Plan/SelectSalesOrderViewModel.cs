@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Plan;
 using WPF_MVVM_Test.Services;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
@@ -16,7 +16,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
         #region 私有字段
         private readonly SalesOrderService _salesOrderService;
-        private string _searchKeyword = string.Empty;
+        private string _searchSalesCode = string.Empty;
+        private string _searchSalesName = string.Empty;
         private SalesOrderModel? _selectedOrder;
         private ObservableCollection<SalesOrderModel> _salesOrders = new();
         private bool _isLoading = false;
@@ -27,10 +28,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         #endregion
 
         #region 公共属性
-        public string SearchKeyword
+        public string SearchSalesCode
         {
-            get => _searchKeyword;
-            set => SetProperty(ref _searchKeyword, value);
+            get => _searchSalesCode;
+            set => SetProperty(ref _searchSalesCode, value);
+        }
+
+        public string SearchSalesName
+        {
+            get => _searchSalesName;
+            set => SetProperty(ref _searchSalesName, value);
         }
 
         public SalesOrderModel? SelectedOrder
@@ -39,7 +46,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             set 
             { 
                 SetProperty(ref _selectedOrder, value);
-                // 现在可以使用RaiseCanExecuteChanged方法了
                 ((RelayCommand)ConfirmCommand).RaiseCanExecuteChanged();
             }
         }
@@ -56,13 +62,48 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             set => SetProperty(ref _isLoading, value);
         }
 
-        public string PageInfo => $"共 {_totalCount} 条，第 {_currentPage}/{_totalPage} 页";
+        public int CurrentPage
+        {
+            get => _currentPage;
+            set => SetProperty(ref _currentPage, value);
+        }
+
+        public int TotalCount
+        {
+            get => _totalCount;
+            set => SetProperty(ref _totalCount, value);
+        }
+
+        public int TotalPage
+        {
+            get => _totalPage;
+            set => SetProperty(ref _totalPage, value);
+        }
+
+        /// <summary>
+        /// 分页信息显示
+        /// </summary>
+        public string PageInfo => $"第 {CurrentPage} 页，共 {TotalPage} 页，总计 {TotalCount} 条记录";
+
+        /// <summary>
+        /// 是否可以转到上一页
+        /// </summary>
+        public bool CanGoPreviousPage => CurrentPage > 1;
+
+        /// <summary>
+        /// 是否可以转到下一页
+        /// </summary>
+        public bool CanGoNextPage => CurrentPage < TotalPage;
         #endregion
 
         #region 命令
         public ICommand SearchCommand { get; }
         public ICommand ResetCommand { get; }
         public ICommand ConfirmCommand { get; }
+        public ICommand FirstPageCommand { get; }
+        public ICommand PreviousPageCommand { get; }
+        public ICommand NextPageCommand { get; }
+        public ICommand LastPageCommand { get; }
         #endregion
 
         #region 构造函数
@@ -73,6 +114,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             SearchCommand = CreateCommand(ExecuteSearchAsync);
             ResetCommand = CreateCommand(ExecuteResetAsync);
             ConfirmCommand = CreateCommand(ConfirmSelection, () => SelectedOrder != null);
+            
+            // 分页命令
+            FirstPageCommand = CreateCommand(() => _ = GoToPageAsync(1), () => CanGoPreviousPage);
+            PreviousPageCommand = CreateCommand(() => _ = GoToPageAsync(CurrentPage - 1), () => CanGoPreviousPage);
+            NextPageCommand = CreateCommand(() => _ = GoToPageAsync(CurrentPage + 1), () => CanGoNextPage);
+            LastPageCommand = CreateCommand(() => _ = GoToPageAsync(TotalPage), () => CanGoNextPage);
 
             // 初始加载数据
             LoadDataAsync();
@@ -86,13 +133,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             {
                 IsLoading = true;
                 var (orders, totalCount, totalPage) = await _salesOrderService.GetSalesOrdersAsync(
-                    SearchKeyword, _currentPage, _pageSize);
+                    SearchSalesCode, SearchSalesName, CurrentPage, _pageSize);
                 
                 SalesOrders = new ObservableCollection<SalesOrderModel>(orders);
-                _totalCount = totalCount;
-                _totalPage = totalPage;
+                TotalCount = totalCount;
+                TotalPage = totalPage;
                 
                 OnPropertyChanged(nameof(PageInfo));
+                OnPropertyChanged(nameof(CanGoPreviousPage));
+                OnPropertyChanged(nameof(CanGoNextPage));
             }
             catch (Exception ex)
             {
@@ -107,14 +156,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
         private async void ExecuteSearchAsync()
         {
-            _currentPage = 1; // 重置到第一页
+            CurrentPage = 1; // 重置到第一页
             await SearchOrdersAsync();
         }
 
         private async void ExecuteResetAsync()
         {
-            SearchKeyword = string.Empty;
-            _currentPage = 1;
+            SearchSalesCode = string.Empty;
+            SearchSalesName = string.Empty;
+            CurrentPage = 1;
             await SearchOrdersAsync();
         }
 
@@ -124,13 +174,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             {
                 IsLoading = true;
                 var (orders, totalCount, totalPage) = await _salesOrderService.GetSalesOrdersAsync(
-                    SearchKeyword, _currentPage, _pageSize);
+                    SearchSalesCode, SearchSalesName, CurrentPage, _pageSize);
                 
                 SalesOrders = new ObservableCollection<SalesOrderModel>(orders);
-                _totalCount = totalCount;
-                _totalPage = totalPage;
+                TotalCount = totalCount;
+                TotalPage = totalPage;
                 
                 OnPropertyChanged(nameof(PageInfo));
+                OnPropertyChanged(nameof(CanGoPreviousPage));
+                OnPropertyChanged(nameof(CanGoNextPage));
             }
             catch (Exception ex)
             {
@@ -140,6 +192,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             finally
             {
                 IsLoading = false;
+            }
+        }
+
+        private async Task GoToPageAsync(int pageNumber)
+        {
+            if (pageNumber >= 1 && pageNumber <= TotalPage && pageNumber != CurrentPage)
+            {
+                CurrentPage = pageNumber;
+                await SearchOrdersAsync();
             }
         }
 
@@ -153,6 +214,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         #endregion
     }
 }
+
+
 
 
 

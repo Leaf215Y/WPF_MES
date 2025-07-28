@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Collections.Generic;
 using System.Linq;
-using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.Services.Plan;
+using WPF_MVVM_Test.MVVM_Model.Plan;
 
-namespace WPF_MVVM_Test.MVVM_ViewModel
+namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
     /// <summary>
     /// 生产计划ViewModel - 继承BaseViewModel，复用基础功能

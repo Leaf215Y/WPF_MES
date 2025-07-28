@@ -5,9 +5,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
-using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Plan;
 
-namespace WPF_MVVM_Test.Services
+namespace WPF_MVVM_Test.Services.Plan
 {
     /// <summary>
     /// 生产计划服务类 - 完全使用后端API数据

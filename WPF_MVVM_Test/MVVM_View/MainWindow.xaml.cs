@@ -90,4 +90,21 @@ namespace WPF_MVVM_Test.MVVM_View
             return true;
         }
     }
+
+    /// <summary>
+    /// 非空值到布尔值转换器
+    /// null -> false, 非null -> true
+    /// </summary>
+    public class NotNullToBooleanConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value != null;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
 }

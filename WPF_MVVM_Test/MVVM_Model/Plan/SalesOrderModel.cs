@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 
-namespace WPF_MVVM_Test.MVVM_Model
+namespace WPF_MVVM_Test.MVVM_Model.Plan
 {
     /// <summary>
     /// 销售订单模型 - 根据后端API返回数据结构定义
