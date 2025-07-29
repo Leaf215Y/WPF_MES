@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.Services.Plan
 {
@@ -188,7 +189,7 @@ namespace WPF_MVVM_Test.Services.Plan
         /// 创建生产计划
         /// </summary>
         /// <param name="productPlan">生产计划数据</param>
-        /// <returns>创建结果</returns>
+        /// <returns>是否创建成功</returns>
         public async Task<bool> CreateProductPlanAsync(AddProductplanModel productPlan)
         {
             try
@@ -220,6 +221,46 @@ namespace WPF_MVVM_Test.Services.Plan
             {
                 System.Diagnostics.Debug.WriteLine($"🚨 创建生产计划异常: {ex.Message}");
                 throw new Exception($"创建生产计划失败: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 更新生产计划
+        /// </summary>
+        /// <param name="productPlan">生产计划数据</param>
+        /// <returns>是否更新成功</returns>
+        public async Task<bool> UpdateProductPlanAsync(UpdateProductplanModel productPlan)
+        {
+            try
+            {
+                var jsonContent = JsonSerializer.Serialize(productPlan, _jsonOptions);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                var updateUrl = $"{BASE_URL}/UpdateProductionPlan";
+                System.Diagnostics.Debug.WriteLine($"🌐 更新生产计划请求URL: {updateUrl}");
+                System.Diagnostics.Debug.WriteLine($"📦 请求数据: {jsonContent}");
+
+                var response = await _httpClient.PostAsync(updateUrl, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"✅ 更新成功响应: {responseContent}");
+
+                    var apiResponse = JsonSerializer.Deserialize<BaseApiResponse>(responseContent, _jsonOptions);
+                    return apiResponse?.IsSuc == true;
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"❌ 更新失败: {response.StatusCode} - {errorContent}");
+                    throw new Exception($"更新生产计划失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"🚨 更新生产计划异常: {ex.Message}");
+                throw new Exception($"更新生产计划失败: {ex.Message}", ex);
             }
         }
 

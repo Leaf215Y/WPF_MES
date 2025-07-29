@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Linq;
 using WPF_MVVM_Test.Services.Plan;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using System.Windows;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
@@ -517,7 +519,31 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         {
             if (plan != null)
             {
-                Message = $"编辑计划: {plan.PlanName}";
+                try
+                {
+                    // 创建编辑对话框
+                    var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.EditProductPlanDialog();
+                    dialog.Owner = Application.Current.MainWindow;
+                    
+                    // 获取ViewModel并初始化数据
+                    var viewModel = dialog.DataContext as EditProductPlanViewModel;
+                    if (viewModel != null)
+                    {
+                        viewModel.InitializeData(plan);
+                    }
+                    
+                    // 显示对话框
+                    if (dialog.ShowDialog() == true)
+                    {
+                        // 编辑成功，刷新列表
+                        Message = $"编辑计划成功: {plan.PlanName}";
+                        LoadProductPlansAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Message = $"编辑计划时发生错误: {ex.Message}";
+                }
             }
         }
 

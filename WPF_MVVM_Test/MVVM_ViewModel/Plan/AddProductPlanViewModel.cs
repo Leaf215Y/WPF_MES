@@ -558,17 +558,25 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         /// </summary>
         private void SelectBom()
         {
-            if (string.IsNullOrWhiteSpace(ProductName))
-            {
-                ShowBomWarning = true;
-                System.Windows.MessageBox.Show("请先选择成品！", "提示");
-                return;
-            }
-
-            ShowBomWarning = false;
+            // 首先显示一个简单的消息框确认方法被调用
+            System.Windows.MessageBox.Show("SelectBom方法被调用了！", "调试信息", 
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             
             try
             {
+                System.Diagnostics.Debug.WriteLine("🔍 SelectBom方法开始执行");
+                
+                if (string.IsNullOrWhiteSpace(ProductName))
+                {
+                    ShowBomWarning = true;
+                    System.Windows.MessageBox.Show("请先选择成品！", "提示");
+                    System.Diagnostics.Debug.WriteLine("❌ 产品名称为空，显示警告");
+                    return;
+                }
+
+                ShowBomWarning = false;
+                System.Diagnostics.Debug.WriteLine($"✅ 产品名称: {ProductName}");
+                
                 // 创建产品信息
                 var productInfo = new WPF_MVVM_Test.MVVM_Model.Plan.ProductBomInfo
                 {
@@ -578,28 +586,75 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                     Unit = Unit
                 };
 
+                System.Diagnostics.Debug.WriteLine("📦 创建产品信息对象完成");
+
+                // 创建对话框
+                System.Diagnostics.Debug.WriteLine("🪟 开始创建SelectBomDialog");
                 var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.SelectBomDialog(productInfo);
+                System.Diagnostics.Debug.WriteLine("✅ SelectBomDialog创建成功");
                 
+                // 设置父窗口
                 if (System.Windows.Application.Current.MainWindow != null)
                 {
                     dialog.Owner = System.Windows.Application.Current.MainWindow;
+                    System.Diagnostics.Debug.WriteLine("✅ 设置父窗口成功");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("⚠️ 主窗口为空");
                 }
                 
-                if (dialog.ShowDialog() == true && dialog.SelectedBom != null)
+                System.Diagnostics.Debug.WriteLine("🪟 准备显示对话框");
+                var dialogResult = dialog.ShowDialog();
+                System.Diagnostics.Debug.WriteLine($"📋 对话框结果: {dialogResult}");
+                
+                if (dialogResult == true && dialog.SelectedBom != null)
                 {
                     var selectedBom = dialog.SelectedBom;
+                    System.Diagnostics.Debug.WriteLine($"✅ 选择了BOM: {selectedBom.BomCode}");
+                    
+                    // 更新BOM ID
                     if(Guid.TryParse(selectedBom.Id, out var bomGuid))
+                    {
                         BomId = bomGuid;
+                        System.Diagnostics.Debug.WriteLine($"✅ BOM ID解析成功: {bomGuid}");
+                    }
                     else
-                        BomId = Guid.Empty; // 或者根据实际情况处理
+                    {
+                        BomId = Guid.Empty;
+                        System.Diagnostics.Debug.WriteLine("⚠️ BOM ID解析失败，设置为空");
+                    }
+                    
+                    // 更新产品相关信息
+                    ProductName = selectedBom.ProductName;
+                    ProductNumber = selectedBom.ProductId;
+                    Specification = selectedBom.ColorCode;
+                    Unit = selectedBom.Unit;
+                    
+                    // 更新BOM信息显示
                     SelectedBomInfo = $"已选择BOM：{selectedBom.BomCode} 版本：{selectedBom.Version}";
+                    
+                    // 通知属性变更
+                    OnPropertyChanged(nameof(ProductName));
+                    OnPropertyChanged(nameof(ProductNumber));
+                    OnPropertyChanged(nameof(Specification));
+                    OnPropertyChanged(nameof(Unit));
+                    OnPropertyChanged(nameof(SelectedBomInfo));
+                    
                     System.Windows.MessageBox.Show($"已选择BOM：{selectedBom.BomCode}", "提示",
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("❌ 对话框未返回true或未选择BOM");
                 }
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开BOM选择对话框失败：{ex.Message}", "错误",
+                System.Diagnostics.Debug.WriteLine($"💥 SelectBom方法发生异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"💥 异常堆栈: {ex.StackTrace}");
+                
+                System.Windows.MessageBox.Show($"打开BOM选择对话框失败：{ex.Message}\n\n详细错误：{ex.StackTrace}", "错误",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
