@@ -12,7 +12,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Plan
 {
     public class ProductplanModel:INotifyPropertyChanged
     {
-        private string _id = string.Empty;
+        private Guid _id;
         private string _planNumber = string.Empty;
         private string _planName = string.Empty;
         private string _bomId = string.Empty;
@@ -36,10 +36,10 @@ namespace WPF_MVVM_Test.MVVM_Model.Plan
         /// 生产计划ID
         /// </summary>
         [JsonPropertyName("id")]
-        public string Id
+        public Guid Id
         {
             get => _id;
-            set => SetProperty(ref _id, value ?? string.Empty);
+            set => SetProperty(ref _id, value);
         }
 
         /// <summary>

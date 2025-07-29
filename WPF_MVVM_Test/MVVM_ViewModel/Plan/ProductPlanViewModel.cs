@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Linq;
 using WPF_MVVM_Test.Services.Plan;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using System.Windows;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
@@ -276,7 +278,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         public ICommand ExportCommand { get; }
         public ICommand AddProductPlanCommand { get; }
         public ICommand EditCommand { get; }
-        public ICommand DeleteCommand { get; }
+        public ICommand DecomposeCommand { get; }
         public ICommand FirstPageCommand { get; }
         public ICommand PreviousPageCommand { get; }
         public ICommand NextPageCommand { get; }
@@ -296,6 +298,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
             SearchCommand = CreateCommand(() => _ = SearchProductPlansAsync());
             ClearSearchCommand = CreateCommand(() => _ = ClearSearchAsync());
             AddProductPlanCommand = CreateCommand(NavigateToAddPage);
+            EditCommand = CreateCommand<ProductplanModel>(EditProductPlan);
+            DecomposeCommand = CreateCommand<ProductplanModel>(DecomposeProductPlan);
+            ExportCommand = CreateCommand(ExportProductPlans);
 
             // 分页命令 - 保持原有逻辑
             FirstPageCommand = CreateCommand(() => _ = GoToPageAsync(1), () => CanGoPreviousPage);
@@ -517,18 +522,84 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         {
             if (plan != null)
             {
-                Message = $"编辑计划: {plan.PlanName}";
+                try
+                {
+                    // 创建编辑弹框
+                    var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.EditProductPlanDialog();
+                    
+                    // 设置父窗口
+                    if (Application.Current.MainWindow != null)
+                    {
+                        dialog.Owner = Application.Current.MainWindow;
+                    }
+                    
+                    // 初始化编辑数据
+                    if (dialog.DataContext is AddProductPlanViewModel viewModel)
+                    {
+                        viewModel.InitializeEditData(plan);
+                    }
+                    
+                    // 显示弹框
+                    if (dialog.ShowDialog() == true)
+                    {
+                        // 编辑成功，刷新列表
+                        _ = LoadProductPlansAsync();
+                        Message = $"计划 {plan.PlanName} 更新成功！";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Message = $"编辑计划时发生错误: {ex.Message}";
+                }
             }
         }
 
         /// <summary>
-        /// 删除生产计划
+        /// 分解生产计划
         /// </summary>
-        private void DeleteProductPlan(ProductplanModel plan)
+        private async void DecomposeProductPlan(ProductplanModel plan)
         {
             if (plan != null)
             {
-                Message = $"删除计划: {plan.PlanName}";
+                try
+                {
+                    // 检查计划状态，只有未分解的计划才能进行分解
+                    if (plan.Status != 0)
+                    {
+                        MessageBox.Show($"该计划状态为\"{plan.StatusText}\"，无法进行分解操作！\n只有\"未分解\"状态的计划才能进行分解。", 
+                            "状态检查", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    // 确认分解操作
+                    var result = MessageBox.Show($"确定要分解生产计划\"{plan.PlanName}\"吗？\n\n分解后计划状态将变为\"已分解\"，此操作不可撤销。", 
+                        "确认分解", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        // 显示加载状态
+                        Message = $"正在分解计划: {plan.PlanName}...";
+
+                        // 调用分解API
+                        var success = await _productPlanService.DecomposeProductPlanAsync(plan.Id);
+
+                        if (success)
+                        {
+                            // 分解成功，刷新列表
+                            await LoadProductPlansAsync();
+                            Message = $"✅ 计划\"{plan.PlanName}\"分解成功！";
+                        }
+                        else
+                        {
+                            Message = $"❌ 计划\"{plan.PlanName}\"分解失败，请重试！";
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Message = $"❌ 分解计划时发生错误: {ex.Message}";
+                    System.Diagnostics.Debug.WriteLine($"分解生产计划异常: {ex}");
+                }
             }
         }
         #endregion

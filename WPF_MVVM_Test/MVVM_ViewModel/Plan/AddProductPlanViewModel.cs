@@ -4,11 +4,12 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using System.Linq; // Added for FirstOrDefault
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
     /// <summary>
-    /// 新增生产计划ViewModel
+    /// 新增/编辑生产计划ViewModel
     /// </summary>
     public class AddProductPlanViewModel : BaseViewModel
     {
@@ -20,7 +21,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         #endregion
 
         #region 私有字段
-        private Guid _id = Guid.NewGuid();
+        private Guid _id = Guid.Empty;  // 编辑模式时使用原ID，新增模式时为空
         private string _planNumber = string.Empty;
         private string _planName = string.Empty;
         private Guid _bomId = Guid.Empty;  // 不显示，后续BOM选择时赋值
@@ -157,7 +158,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         /// <summary>
         /// 备注
         /// </summary>
-        public string Remark
+        public string? Remark
         {
             get => _remark;
             set => SetProperty(ref _remark, value);
@@ -226,11 +227,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
             get => _bomComponents;
             set => SetProperty(ref _bomComponents, value);
         }
+
+        /// <summary>
+        /// 是否为编辑模式
+        /// </summary>
+        public bool IsEditMode => Id != Guid.Empty;
+
+        /// <summary>
+        /// 页面标题
+        /// </summary>
+        public string PageTitle => IsEditMode ? "编辑生产计划" : "新增生产计划";
         #endregion
 
         #region 公共属性 - 隐藏字段
         /// <summary>
-        /// 主键ID - 不显示在页面，由后端生成
+        /// 主键ID - 编辑模式时使用原ID，新增模式时为空
         /// </summary>
         public Guid Id
         {
@@ -305,6 +316,65 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 
         #region 私有方法
 
+        /// <summary>
+        /// 初始化编辑数据
+        /// </summary>
+        /// <param name="plan">要编辑的生产计划</param>
+        public void InitializeEditData(ProductplanModel plan)
+        {
+            if (plan == null) return;
+
+            // 设置编辑模式
+            Id = plan.Id;
+            
+            // 反填数据
+            PlanNumber = plan.PlanNumber ?? string.Empty;
+            PlanName = plan.PlanName ?? string.Empty;
+            SelectedSourceType = plan.SourceType ?? "销售订单";
+            OrderNumber = plan.OrderNumber ?? string.Empty;
+            ProductName = plan.ProductName ?? string.Empty;
+            ProductNumber = plan.ProductNumber ?? string.Empty;
+            ProductType = plan.ProductType ?? string.Empty;
+            Specification = plan.Specification ?? string.Empty;
+            Unit = plan.Unit ?? string.Empty;
+            PlanQuantity = plan.PlanQuantity;
+            PlanStartTime = plan.PlanStartTime ?? DateTime.Today;
+            PlanEndTime = plan.PlanEndTime ?? DateTime.Today.AddDays(7);
+            RequiredDate = plan.RequiredDate ?? DateTime.Today.AddDays(10);
+            Remark = plan.Remark ?? string.Empty;
+            Status = plan.Status;
+            
+            // 处理BOM ID
+            if (Guid.TryParse(plan.BomId, out var bomGuid))
+                BomId = bomGuid;
+            else
+                BomId = Guid.Empty;
+
+            // 如果有BOM信息，显示BOM信息
+            if (BomId != Guid.Empty)
+            {
+                SelectedBomInfo = $"BOM ID: {BomId} - 产品: {ProductName}";
+            }
+
+            // 通知属性变更
+            OnPropertyChanged(nameof(IsEditMode));
+            OnPropertyChanged(nameof(PageTitle));
+            OnPropertyChanged(nameof(PlanNumber));
+            OnPropertyChanged(nameof(PlanName));
+            OnPropertyChanged(nameof(SelectedSourceType));
+            OnPropertyChanged(nameof(OrderNumber));
+            OnPropertyChanged(nameof(ProductName));
+            OnPropertyChanged(nameof(ProductNumber));
+            OnPropertyChanged(nameof(ProductType));
+            OnPropertyChanged(nameof(Specification));
+            OnPropertyChanged(nameof(Unit));
+            OnPropertyChanged(nameof(PlanQuantity));
+            OnPropertyChanged(nameof(PlanStartTime));
+            OnPropertyChanged(nameof(PlanEndTime));
+            OnPropertyChanged(nameof(RequiredDate));
+            OnPropertyChanged(nameof(Remark));
+            OnPropertyChanged(nameof(SelectedBomInfo));
+        }
 
         /// <summary>
         /// 生成系统编号
@@ -403,52 +473,130 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         /// <summary>
         /// 保存
         /// </summary>
-        private void Save()
+        private async void Save()
         {
-            // 验证必填字段
-            if (string.IsNullOrWhiteSpace(PlanNumber))
+            try
             {
-                System.Windows.MessageBox.Show("请输入计划编号！", "验证失败");
-                return;
+                // 验证必填字段
+                if (string.IsNullOrWhiteSpace(PlanNumber))
+                {
+                    System.Windows.MessageBox.Show("请输入计划编号！", "验证失败");
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(PlanName))
+                {
+                    System.Windows.MessageBox.Show("请输入计划名称！", "验证失败");
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(ProductName))
+                {
+                    System.Windows.MessageBox.Show("请选择产品！", "验证失败");
+                    return;
+                }
+
+                if (PlanQuantity <= 0)
+                {
+                    System.Windows.MessageBox.Show("请输入有效的计划数量！", "验证失败");
+                    return;
+                }
+
+                using var service = new WPF_MVVM_Test.Services.Plan.ProductPlanService();
+                bool success = false;
+
+                if (IsEditMode)
+                {
+                    // 编辑模式 - 更新现有计划
+                    var updateModel = new UpdateProductplanModel
+                    {
+                        Id = Id,
+                        PlanNumber = PlanNumber,
+                        PlanName = PlanName,
+                        BomId = BomId,
+                        SourceType = SourceType,
+                        OrderNumber = OrderNumber,
+                        ProductName = ProductName,
+                        ProductNumber = ProductNumber,
+                        ProductType = ProductType,
+                        Specification = Specification,
+                        Unit = Unit,
+                        PlanQuantity = PlanQuantity,
+                        PlanStartTime = PlanStartTime,
+                        PlanEndTime = PlanEndTime,
+                        RequiredDate = RequiredDate,
+                        Remark = Remark,
+                        Status = Status,
+                        Attachment = GetAttachmentString()
+                    };
+
+                    success = await service.UpdateProductPlanAsync(updateModel);
+                }
+                else
+                {
+                    // 新增模式 - 创建新计划
+                    var productPlan = new AddProductplanModel
+                    {
+                        Id = Guid.Empty,  // 后端生成ID
+                        PlanNumber = PlanNumber,
+                        PlanName = PlanName,
+                        BomId = BomId,
+                        SourceType = SourceType,
+                        OrderNumber = OrderNumber,
+                        ProductName = ProductName,
+                        ProductNumber = ProductNumber,
+                        ProductType = ProductType,
+                        Specification = Specification,
+                        Unit = Unit,
+                        PlanQuantity = PlanQuantity,
+                        PlanStartTime = PlanStartTime,
+                        PlanEndTime = PlanEndTime,
+                        RequiredDate = RequiredDate,
+                        Remark = Remark,
+                        Status = 0,  // 默认未分解
+                        Attachment = GetAttachmentString()
+                    };
+
+                    success = await service.CreateProductPlanAsync(productPlan);
+                }
+
+                if (success)
+                {
+                    string message = IsEditMode ? "生产计划更新成功！" : "生产计划创建成功！";
+                    System.Windows.MessageBox.Show(message, "提示", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    
+                    // 如果是编辑模式，关闭弹框
+                    if (IsEditMode)
+                    {
+                        // 查找父窗口并设置DialogResult
+                        var parentWindow = System.Windows.Application.Current.Windows.OfType<System.Windows.Window>()
+                            .FirstOrDefault(w => w.IsActive && w.DataContext == this);
+                        if (parentWindow != null)
+                        {
+                            parentWindow.DialogResult = true;
+                            parentWindow.Close();
+                        }
+                    }
+                    else
+                    {
+                        // 新增模式，返回列表页面
+                        BackToList();
+                    }
+                }
+                else
+                {
+                    string message = IsEditMode ? "更新失败，请重试！" : "创建失败，请重试！";
+                    System.Windows.MessageBox.Show(message, "错误", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
             }
-
-            if (string.IsNullOrWhiteSpace(PlanName))
+            catch (Exception ex)
             {
-                System.Windows.MessageBox.Show("请输入计划名称！", "验证失败");
-                return;
+                string message = IsEditMode ? "更新失败" : "保存失败";
+                System.Windows.MessageBox.Show($"{message}：{ex.Message}", "错误", 
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
-
-            // 创建生产计划对象
-            var productPlan = new AddProductplanModel
-            {
-                Id = Id,  // 如果需要后端生成，可以传 Guid.Empty
-                PlanNumber = PlanNumber,
-                PlanName = PlanName,
-                BomId = BomId,  // 如果未选择BOM，值为 Guid.Empty
-                SourceType = SourceType,
-                OrderNumber = OrderNumber,
-                ProductName = ProductName,
-                ProductNumber = ProductNumber,
-                ProductType = ProductType,
-                Specification = Specification,
-                Unit = Unit,
-                PlanQuantity = PlanQuantity,
-                PlanStartTime = PlanStartTime,
-                PlanEndTime = PlanEndTime,
-                RequiredDate = RequiredDate,
-                Remark = Remark,
-                Status = 0,  // 默认未分解
-                Attachment = GetAttachmentString()  // 处理附件
-            };
-
-            // TODO: 调用服务保存到数据库
-            // await _productPlanService.CreateAsync(productPlan);
-            
-            System.Windows.MessageBox.Show("保存成功！", "提示", 
-                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-            
-            // 保存成功后返回列表页面
-            BackToList();
         }
 
         /// <summary>
@@ -529,17 +677,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         /// </summary>
         private void SelectBom()
         {
-            if (string.IsNullOrWhiteSpace(ProductName))
-            {
-                ShowBomWarning = true;
-                System.Windows.MessageBox.Show("请先选择成品！", "提示");
-                return;
-            }
-
-            ShowBomWarning = false;
-            
             try
             {
+                System.Diagnostics.Debug.WriteLine("🔍 SelectBom方法开始执行");
+                
+                if (string.IsNullOrWhiteSpace(ProductName))
+                {
+                    ShowBomWarning = true;
+                    System.Windows.MessageBox.Show("请先选择成品！", "提示");
+                    System.Diagnostics.Debug.WriteLine("❌ 产品名称为空，显示警告");
+                    return;
+                }
+
+                ShowBomWarning = false;
+                System.Diagnostics.Debug.WriteLine($"✅ 产品名称: {ProductName}");
+                
                 // 创建产品信息
                 var productInfo = new WPF_MVVM_Test.MVVM_Model.Plan.ProductBomInfo
                 {
@@ -549,26 +701,75 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                     Unit = Unit
                 };
 
+                System.Diagnostics.Debug.WriteLine("📦 创建产品信息对象完成");
+
+                // 创建对话框
+                System.Diagnostics.Debug.WriteLine("🪟 开始创建SelectBomDialog");
                 var dialog = new WPF_MVVM_Test.MVVM_View.Dialog.SelectBomDialog(productInfo);
+                System.Diagnostics.Debug.WriteLine("✅ SelectBomDialog创建成功");
                 
+                // 设置父窗口
                 if (System.Windows.Application.Current.MainWindow != null)
                 {
                     dialog.Owner = System.Windows.Application.Current.MainWindow;
+                    System.Diagnostics.Debug.WriteLine("✅ 设置父窗口成功");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("⚠️ 主窗口为空");
                 }
                 
-                if (dialog.ShowDialog() == true && dialog.SelectedBom != null)
+                System.Diagnostics.Debug.WriteLine("🪟 准备显示对话框");
+                var dialogResult = dialog.ShowDialog();
+                System.Diagnostics.Debug.WriteLine($"📋 对话框结果: {dialogResult}");
+                
+                if (dialogResult == true && dialog.SelectedBom != null)
                 {
                     var selectedBom = dialog.SelectedBom;
-                    BomId = Guid.NewGuid();  // 实际应该是选择的BOM的ID
+                    System.Diagnostics.Debug.WriteLine($"✅ 选择了BOM: {selectedBom.BomCode}");
+                    
+                    // 更新BOM ID
+                    if(Guid.TryParse(selectedBom.Id, out var bomGuid))
+                    {
+                        BomId = bomGuid;
+                        System.Diagnostics.Debug.WriteLine($"✅ BOM ID解析成功: {bomGuid}");
+                    }
+                    else
+                    {
+                        BomId = Guid.Empty;
+                        System.Diagnostics.Debug.WriteLine("⚠️ BOM ID解析失败，设置为空");
+                    }
+                    
+                    // 更新产品相关信息
+                    ProductName = selectedBom.ProductName;
+                    ProductNumber = selectedBom.ProductId;
+                    Specification = selectedBom.ColorCode;
+                    Unit = selectedBom.Unit;
+                    
+                    // 更新BOM信息显示
                     SelectedBomInfo = $"已选择BOM：{selectedBom.BomCode} 版本：{selectedBom.Version}";
+                    
+                    // 通知属性变更
+                    OnPropertyChanged(nameof(ProductName));
+                    OnPropertyChanged(nameof(ProductNumber));
+                    OnPropertyChanged(nameof(Specification));
+                    OnPropertyChanged(nameof(Unit));
+                    OnPropertyChanged(nameof(SelectedBomInfo));
                     
                     System.Windows.MessageBox.Show($"已选择BOM：{selectedBom.BomCode}", "提示",
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                 }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("❌ 对话框未返回true或未选择BOM");
+                }
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"打开BOM选择对话框失败：{ex.Message}", "错误",
+                System.Diagnostics.Debug.WriteLine($"💥 SelectBom方法发生异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"💥 异常堆栈: {ex.StackTrace}");
+                
+                System.Windows.MessageBox.Show($"打开BOM选择对话框失败：{ex.Message}\n\n详细错误：{ex.StackTrace}", "错误",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
@@ -617,6 +818,31 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         public string ComponentCode { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
         public string Unit { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 更新生产计划模型
+    /// </summary>
+    public class UpdateProductplanModel
+    {
+        public Guid Id { get; set; }
+        public string PlanNumber { get; set; } = string.Empty;
+        public string PlanName { get; set; } = string.Empty;
+        public Guid BomId { get; set; }
+        public string SourceType { get; set; } = string.Empty;
+        public string OrderNumber { get; set; } = string.Empty;
+        public string ProductName { get; set; } = string.Empty;
+        public string ProductNumber { get; set; } = string.Empty;
+        public string ProductType { get; set; } = string.Empty;
+        public string Specification { get; set; } = string.Empty;
+        public string Unit { get; set; } = string.Empty;
+        public decimal PlanQuantity { get; set; }
+        public DateTime? PlanStartTime { get; set; }
+        public DateTime? PlanEndTime { get; set; }
+        public DateTime? RequiredDate { get; set; }
+        public string Remark { get; set; } = string.Empty;
+        public int Status { get; set; }
+        public string Attachment { get; set; } = string.Empty;
     }
 }
 

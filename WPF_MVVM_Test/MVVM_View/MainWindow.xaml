@@ -7,6 +7,7 @@
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:uc="clr-namespace:WPF_MVVM_Test.MVVM_View.UserControl"
         xmlns:pl="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
+        xmlns:po="clr-namespace:WPF_MVVM_Test.MVVM_View.ProductionOrder"
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
@@ -188,7 +189,17 @@
                              HorizontalContentAlignment="Left"
                              Margin="10,5"
                              Cursor="Hand"/>
-
+<Button Command="{Binding ShowProductOrderCommand}"
+                             Content="🏭 生产工单"
+                             Height="50"
+                             FontSize="14"
+                             Foreground="White"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             HorizontalAlignment="Stretch"
+                             HorizontalContentAlignment="Left"
+                             Margin="10,5"
+                             Cursor="Hand"/>
                     <Button Command="{Binding ShowBomCommand}"
                             Content="📄 Bom管理"
                             Height="50"
@@ -293,9 +304,14 @@
                             <bom:BomAddPage/>
                         </ContentControl>
 
-                        <!-- 新增生产计划页面 -->
+                         <!-- 新增生产计划页面 -->
                         <ContentControl Visibility="{Binding IsAddProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <pl:AddProductPlan/>
+                            <pl:AddProductPlan DataContext="{Binding AddProductPlanViewModel}"/>
+                        </ContentControl>
+
+                        <!-- 生产工单页面 -->
+                        <ContentControl Visibility="{Binding IsProductOrderPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <po:ProductionOrderControl DataContext="{Binding ProductionOrderViewModel}"/>
                         </ContentControl>
 
                         <!-- 物料管理页面 -->

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Plan;
+using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 
 namespace WPF_MVVM_Test.Services.Plan
 {
@@ -181,6 +182,124 @@ namespace WPF_MVVM_Test.Services.Plan
             {
                 System.Diagnostics.Debug.WriteLine($"获取生产计划详情异常: {ex.Message}");
                 throw new Exception($"获取生产计划详情失败: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 创建生产计划
+        /// </summary>
+        /// <param name="productPlan">生产计划数据</param>
+        /// <returns>是否创建成功</returns>
+        public async Task<bool> CreateProductPlanAsync(AddProductplanModel productPlan)
+        {
+            try
+            {
+                var jsonContent = JsonSerializer.Serialize(productPlan, _jsonOptions);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                System.Diagnostics.Debug.WriteLine($"🌐 创建生产计划请求URL: {BASE_URL}");
+                System.Diagnostics.Debug.WriteLine($"📦 请求数据: {jsonContent}");
+
+                var response = await _httpClient.PostAsync(BASE_URL, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"✅ 创建成功响应: {responseContent}");
+
+                    var apiResponse = JsonSerializer.Deserialize<BaseApiResponse>(responseContent, _jsonOptions);
+                    return apiResponse?.IsSuc == true;
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"❌ 创建失败: {response.StatusCode} - {errorContent}");
+                    throw new Exception($"创建生产计划失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"🚨 创建生产计划异常: {ex.Message}");
+                throw new Exception($"创建生产计划失败: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 更新生产计划
+        /// </summary>
+        /// <param name="productPlan">生产计划数据</param>
+        /// <returns>是否更新成功</returns>
+        public async Task<bool> UpdateProductPlanAsync(UpdateProductplanModel productPlan)
+        {
+            try
+            {
+                var jsonContent = JsonSerializer.Serialize(productPlan, _jsonOptions);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                // 使用PUT请求，URL与后端API保持一致
+                var updateUrl = $"{BASE_URL}/UpdateProductionPlan";
+                System.Diagnostics.Debug.WriteLine($"🌐 更新生产计划请求URL: {updateUrl}");
+                System.Diagnostics.Debug.WriteLine($"📦 请求数据: {jsonContent}");
+
+                // 使用PUT方法替代POST
+                var response = await _httpClient.PutAsync(updateUrl, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"✅ 更新成功响应: {responseContent}");
+
+                    var apiResponse = JsonSerializer.Deserialize<BaseApiResponse>(responseContent, _jsonOptions);
+                    return apiResponse?.IsSuc == true;
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"❌ 更新失败: {response.StatusCode} - {errorContent}");
+                    throw new Exception($"更新生产计划失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"🚨 更新生产计划异常: {ex.Message}");
+                throw new Exception($"更新生产计划失败: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 分解生产计划
+        /// </summary>
+        /// <param name="planId">生产计划ID</param>
+        /// <returns>是否分解成功</returns>
+        public async Task<bool> DecomposeProductPlanAsync(Guid planId)
+        {
+            try
+            {
+                var decomposeUrl = $"{BASE_URL}/DecomposeProductionPlan/{planId}";
+                System.Diagnostics.Debug.WriteLine($"🌐 分解生产计划请求URL: {decomposeUrl}");
+
+                // 使用POST请求进行分解操作
+                var response = await _httpClient.PostAsync(decomposeUrl, null);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"✅ 分解成功响应: {responseContent}");
+
+                    var apiResponse = JsonSerializer.Deserialize<BaseApiResponse>(responseContent, _jsonOptions);
+                    return apiResponse?.IsSuc == true;
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"❌ 分解失败: {response.StatusCode} - {errorContent}");
+                    throw new Exception($"分解生产计划失败: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"🚨 分解生产计划异常: {ex.Message}");
+                throw new Exception($"分解生产计划失败: {ex.Message}", ex);
             }
         }
 
