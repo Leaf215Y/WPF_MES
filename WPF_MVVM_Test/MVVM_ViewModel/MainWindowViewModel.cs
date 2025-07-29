@@ -9,6 +9,7 @@ using System;
 using System.Collections.ObjectModel;
 using WPF_MVVM_Test.Services;
 using WPF_MVVM_Test.MVVM_ViewModel.Plan;
+using WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -86,6 +87,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 初始化报表管理ViewModel
             _reportManagementViewModel = new ReportManagementViewModel();
 
+            // 初始化新增/编辑生产计划ViewModel
+            AddProductPlanViewModel = new AddProductPlanViewModel();
+
+            // 初始化生产工单ViewModel
+            ProductionOrderViewModel = new ProductionOrderViewModel();
+
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
             // CanExecuteLogin：判断登录按钮是否应该启用的方法
@@ -102,6 +109,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowReportCommand = CreateCommand(() => CurrentPage = "报表管理");
             ShowProductPlanCommand = CreateCommand(() => CurrentPage = "生产计划");
             ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
+            ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -288,6 +296,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsReportPageVisible));
                 OnPropertyChanged(nameof(IsProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
+                OnPropertyChanged(nameof(IsProductOrderPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -301,6 +310,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowSettingsCommand { get; }
         public ICommand ShowProductPlanCommand { get; }
         public ICommand ShowAddProductPlanCommand { get; }
+        public ICommand ShowProductOrderCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -319,6 +329,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 报表管理ViewModel实例
         /// </summary>
         private readonly ReportManagementViewModel _reportManagementViewModel;
+
+        /// <summary>
+        /// 新增/编辑生产计划ViewModel
+        /// </summary>
+        public AddProductPlanViewModel AddProductPlanViewModel { get; }
+
+        /// <summary>
+        /// 生产工单ViewModel
+        /// </summary>
+        public ProductionOrderViewModel ProductionOrderViewModel { get; }
 
         /// <summary>
         /// 刷新用户列表命令
@@ -348,7 +368,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 新增生产计划页面是否可见
         /// </summary>
         public bool IsAddProductPlanPageVisible => CurrentPage == "新增生产计划";
-
+        /// <summary>
+        /// 生产工单页面是否可见
+        /// </summary>
+        public bool IsProductOrderPageVisible => CurrentPage == "生产工单";
         /// <summary>
         /// 系统设置页面是否可见
         /// </summary>

@@ -104,7 +104,7 @@
                 <Button Content="Go" Command="{Binding GoToPageCommand}" CommandParameter="{Binding JumpPage}" 
                         Width="70" Height="22" Background="#28A745" Foreground="White" BorderThickness="0" FontSize="12"/>
                 <TextBlock Text="页" VerticalAlignment="Center" FontSize="12"/>
-            </StackPanel>
+        </StackPanel>
         </Border>
 
         <!-- 按钮区域 -->

@@ -5,12 +5,17 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
+        xmlns:dialog="clr-namespace:WPF_MVVM_Test.MVVM_View.Dialog"
         mc:Ignorable="d">
     
 
     
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        
+        <!-- 编辑模式到保存按钮文本转换器 -->
+        <dialog:EditModeToSaveTextConverter x:Key="EditModeToSaveTextConverter"/>
         
         <!-- 必填字段标记样式 -->
         <Style x:Key="RequiredStyle" TargetType="{x:Type TextBlock}">
@@ -81,7 +86,7 @@
 
                 <!-- 页面标题 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,30">
-                    <TextBlock Text="新增计划" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
                     <Button Content="← 返回列表" Background="Transparent" Foreground="#1890FF"
                             BorderThickness="0" Cursor="Hand" Margin="20,0,0,0"
                             Click="BackToList_Click" FontSize="14"/>
@@ -446,7 +451,8 @@
 
                 <!-- 底部按钮区域 -->
                 <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
-                    <Button Content="保存" Width="100" Height="40" Margin="10,0"
+                    <Button Content="{Binding IsEditMode, Converter={StaticResource EditModeToSaveTextConverter}}" 
+                            Width="100" Height="40" Margin="10,0"
                             Background="#52C41A" Foreground="White" BorderThickness="0"
                             Command="{Binding SaveCommand}" FontSize="14" FontWeight="Bold"/>
                     <Button Content="取消" Width="100" Height="40" Margin="10,0"

@@ -44,14 +44,12 @@
                             Foreground="White"
                             BorderThickness="0"
                             Padding="15,8"
-                            Cursor="Hand"
-                            Command="{Binding RefreshUsersCommand}"/>
+                            Cursor="Hand"/>
                 </StackPanel>
             </Grid>
 
             <!-- 用户列表 -->
             <DataGrid AutoGenerateColumns="False"
-                      ItemsSource="{Binding Users}"
                       CanUserAddRows="False"
                       CanUserDeleteRows="False"
                       IsReadOnly="True"
@@ -65,22 +63,16 @@
                       Height="400">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="用户ID"
-                                        Binding="{Binding Id}"
                                         Width="120"/>
                     <DataGridTextColumn Header="用户名"
-                                        Binding="{Binding UserName}"
                                         Width="120"/>
                     <DataGridTextColumn Header="邮箱"
-                                        Binding="{Binding UserEmail}"
                                         Width="200"/>
                     <DataGridTextColumn Header="手机号"
-                                        Binding="{Binding UserPhone}"
                                         Width="150"/>
                     <DataGridTextColumn Header="性别"
-                                        Binding="{Binding UserSexText}"
                                         Width="80"/>
                     <DataGridTextColumn Header="角色"
-                                        Binding="{Binding RoleNameText}"
                                         Width="*"/>
                     <DataGridTemplateColumn Header="操作" Width="150">
                         <DataGridTemplateColumn.CellTemplate>
@@ -117,8 +109,7 @@
                         BorderThickness="0"
                         Padding="15,8"
                         Margin="5"
-                        Cursor="Hand"
-                        Command="{Binding FillTestDataCommand}"/>
+                        Cursor="Hand"/>
             </StackPanel>
         </StackPanel>
     </Border>
