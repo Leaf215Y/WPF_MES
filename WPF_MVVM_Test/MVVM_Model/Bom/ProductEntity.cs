@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using WPF_MVVM_Test.MVVM_View;
 
-namespace WPF_MVVM_Test.MVVM_Model
+namespace WPF_MVVM_Test.MVVM_Model.Bom
 {
     /// <summary>
     /// 产品信息模型
@@ -51,5 +50,16 @@ namespace WPF_MVVM_Test.MVVM_Model
         public string Unit { get; set; } = "";
         public int PageIndex { get; set; } = 1;
         public int PageSize { get; set; } = 12;
+    }
+
+    /// <summary>
+    /// 产品API响应模型
+    /// </summary>
+    public class ProductApiResponses
+    {
+        public ProductPagedData Data { get; set; } = new();
+        public bool IsSuc { get; set; }
+        public int Code { get; set; }
+        public string Msg { get; set; } = "";
     }
 }

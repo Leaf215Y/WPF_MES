@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Bom;
 
-namespace WPF_MVVM_Test.Services
+namespace WPF_MVVM_Test.Services.Bom
 {
     /// <summary>
     /// 产品服务类

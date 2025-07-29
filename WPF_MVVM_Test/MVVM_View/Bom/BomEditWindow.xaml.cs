@@ -1,5 +1,6 @@
 using System.Windows;
-using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Bom;
+using WPF_MVVM_Test.MVVM_Model.Bom.Bom;
 
 namespace WPF_MVVM_Test.MVVM_View.Bom
 {

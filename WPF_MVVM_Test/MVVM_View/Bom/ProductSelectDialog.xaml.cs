@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
-using WPF_MVVM_Test.MVVM_Model;
-using WPF_MVVM_Test.MVVM_ViewModel;
+using WPF_MVVM_Test.MVVM_Model.Bom;
+using WPF_MVVM_Test.MVVM_ViewModel.Bom;
 
 namespace WPF_MVVM_Test.MVVM_View.Bom
 {

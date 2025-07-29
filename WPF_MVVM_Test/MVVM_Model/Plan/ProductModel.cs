@@ -1,4 +1,5 @@
 using System;
+using WPF_MVVM_Test.MVVM_Model.Bom;
 
 namespace WPF_MVVM_Test.MVVM_Model
 {

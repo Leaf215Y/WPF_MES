@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
-using System.Threading.Tasks;
-using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Bom.Bom;
 
-namespace WPF_MVVM_Test.Services
+namespace WPF_MVVM_Test.Services.Bom
 {
     /// <summary>
     /// BOM数据服务类

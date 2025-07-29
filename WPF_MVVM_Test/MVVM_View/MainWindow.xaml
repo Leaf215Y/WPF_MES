@@ -8,6 +8,7 @@
         xmlns:uc="clr-namespace:WPF_MVVM_Test.MVVM_View.UserControl"
         xmlns:pl="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
+        xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MVVM 管理系统"
@@ -32,6 +33,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <local:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+        <material:RowIndexConverter x:Key="RowIndexConverter"/>
 
         <!-- ViewModel到UserControl的映射 -->
         <DataTemplate DataType="{x:Type vm:ReportManagementViewModel}">
@@ -198,6 +200,18 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowMaterialCommand}"
+                            Content="📦 物料管理"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
                     <Button Command="{Binding ShowSettingsCommand}"
                             Content="⚙️ 系统设置"
@@ -282,6 +296,11 @@
                         <!-- 新增生产计划页面 -->
                         <ContentControl Visibility="{Binding IsAddProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <pl:AddProductPlan/>
+                        </ContentControl>
+
+                        <!-- 物料管理页面 -->
+                        <ContentControl Visibility="{Binding IsMaterialPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <material:MaterialManagement/>
                         </ContentControl>
 
                         <!-- 系统设置页面 - 使用UserControl -->

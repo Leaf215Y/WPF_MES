@@ -13,4 +13,11 @@
     <PackageReference Include="MaterialDesignThemes.MahApps" Version="5.2.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="MVVM_Model\Material\" />
+    <Folder Include="MVVM_ViewModel\Material\" />
+    <Folder Include="MVVM_View\Material\" />
+    <Folder Include="Services\Material\" />
+  </ItemGroup>
+
 </Project>

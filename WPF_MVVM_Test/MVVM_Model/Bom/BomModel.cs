@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace WPF_MVVM_Test.MVVM_Model
+namespace WPF_MVVM_Test.MVVM_Model.Bom.Bom
 {
     /// <summary>
     /// BOM数据项模型

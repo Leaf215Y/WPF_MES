@@ -3,10 +3,10 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using WPF_MVVM_Test.MVVM_Model;
-using WPF_MVVM_Test.Services;
+using WPF_MVVM_Test.MVVM_Model.Bom;
+using WPF_MVVM_Test.Services.Bom;
 
-namespace WPF_MVVM_Test.MVVM_ViewModel
+namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 {
     public class ProductSelectViewModel : BaseViewModel
     {

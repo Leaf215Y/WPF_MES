@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Input;
 
-namespace WPF_MVVM_Test.MVVM_ViewModel
+namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 {
     /// <summary>
     /// BOM新增页面的ViewModel
@@ -177,9 +177,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                         Specification = selectedProduct.SpecificationModel;
                         Unit = selectedProduct.Unit;
                     }
-                    //序列化输出
-                    //MessageBox.Show(selectedProduct.EffectiveUnit);
-                    MessageBox.Show(JsonSerializer.Serialize(selectedProduct, new JsonSerializerOptions { WriteIndented = true }), "选中产品信息", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 
             }

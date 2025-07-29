@@ -1,14 +1,15 @@
-using System.Windows.Input;
-using WPF_MVVM_Test.MVVM_Model;
-using System.Threading.Tasks;
+using System;
+using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
-using System;
-using System.Collections.ObjectModel;
-using WPF_MVVM_Test.Services;
+using System.Windows.Input;
+using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_ViewModel.Bom;
 using WPF_MVVM_Test.MVVM_ViewModel.Plan;
+using WPF_MVVM_Test.Services;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -102,6 +103,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowReportCommand = CreateCommand(() => CurrentPage = "报表管理");
             ShowProductPlanCommand = CreateCommand(() => CurrentPage = "生产计划");
             ShowBomCommand = CreateCommand(() => CurrentPage = "Bom管理");
+            ShowMaterialCommand = CreateCommand(() => CurrentPage = "物料管理");
             ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
@@ -111,7 +113,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 订阅生产计划页面的导航事件
             ProductPlanViewModel.RequestNavigateToAddPage += () => CurrentPage = "新增生产计划";
-            
+
             // 订阅BOM管理页面的导航事件
             BomManagementViewModel.RequestNavigateToPage += (pageName) => CurrentPage = pageName;
 
@@ -293,6 +295,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsBomPageVisible));
                 OnPropertyChanged(nameof(IsBomAddPageVisible));
+                OnPropertyChanged(nameof(IsMaterialPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
@@ -307,6 +310,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowSettingsCommand { get; }
         public ICommand ShowProductPlanCommand { get; }
         public ICommand ShowBomCommand { get; }
+        public ICommand ShowMaterialCommand { get; }
         public ICommand ShowAddProductPlanCommand { get; }
 
         public ICommand LogoutCommand { get; }
@@ -361,6 +365,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// BOM新增页面是否可见
         /// </summary>
         public bool IsBomAddPageVisible => CurrentPage == "BOM新增";
+
+        /// <summary>
+        /// 物料管理页面是否可见
+        /// </summary>
+        public bool IsMaterialPageVisible => CurrentPage == "物料管理";
 
         /// <summary>
         /// 新增生产计划页面是否可见
