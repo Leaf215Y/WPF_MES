@@ -107,6 +107,55 @@ namespace WPF_MVVM_Test.Services.Material
         }
 
         /// <summary>
+        /// 新增物料
+        /// </summary>
+        /// <param name="material">物料信息</param>
+        /// <returns></returns>
+        public async Task<MaterialApiResponse> AddMaterialAsync(MVVM_Model.Material.Material material)
+        {
+            try
+            {
+                var url = $"{_baseUrl}/AddMaterial";
+                
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                };
+                
+                var jsonString = JsonSerializer.Serialize(material, options);
+                var content = new StringContent(jsonString, Encoding.UTF8, "application/json");
+                
+                var response = await _httpClient.PostAsync(url, content);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var result = JsonSerializer.Deserialize<MaterialApiResponse>(responseContent, options);
+                    return result ?? new MaterialApiResponse { IsSuc = true, Code = 200, Msg = "操作成功" };
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    return new MaterialApiResponse
+                    {
+                        IsSuc = false,
+                        Code = (int)response.StatusCode,
+                        Msg = $"请求失败: {errorContent}"
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new MaterialApiResponse
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"请求异常: {ex.Message}"
+                };
+            }
+        }
+
+        /// <summary>
         /// 更新物料信息
         /// </summary>
         /// <param name="material">物料信息</param>

@@ -35,6 +35,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             // 初始化命令
             SearchCommand = CreateCommand(ExecuteSearch);
             RefreshCommand = CreateCommand(ExecuteRefresh);
+            AddMaterialCommand = CreateCommand(ExecuteAddMaterial);
             EditMaterialCommand = CreateCommand<MVVM_Model.Material.Material>(ExecuteEditMaterial);
             
             // 分页命令
@@ -171,6 +172,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 
         public ICommand SearchCommand { get; }
         public ICommand RefreshCommand { get; }
+        public ICommand AddMaterialCommand { get; }
         public ICommand EditMaterialCommand { get; }
 
         // 分页命令
@@ -197,6 +199,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             CategoryFilter = string.Empty;
             CurrentPage = 1;
             await LoadMaterialsAsync();
+        }
+
+        private void ExecuteAddMaterial()
+        {
+            var dialog = new WPF_MVVM_Test.MVVM_View.Material.MaterialAddDialog();
+            var result = dialog.ShowDialog();
+            
+            if (result == true)
+            {
+                // 新增成功后刷新列表
+                ExecuteRefresh();
+            }
         }
 
         private void ExecuteEditMaterial(MVVM_Model.Material.Material material)

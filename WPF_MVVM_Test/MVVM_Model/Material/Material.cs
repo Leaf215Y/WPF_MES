@@ -18,6 +18,16 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
         private string _materialCategoryId = string.Empty;
         private string _materialCategoryName = string.Empty;
         private string _status = string.Empty;
+        private DateTime _effectiveDate = DateTime.Now;
+        private string _effectiveUnit = string.Empty;
+        private int _alarmDays = 365;
+        private int _stockUpperLimit = 0;
+        private int _stockLowerLimit = 0;
+        private decimal _purchasePrice = 0;
+        private decimal _salesPrice = 0;
+        private string _remarks = string.Empty;
+        private string _materialImage = string.Empty;
+        private string _attachment = string.Empty;
 
         /// <summary>
         /// 物料ID
@@ -175,6 +185,166 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
                 {
                     _status = value;
                     OnPropertyChanged(nameof(Status));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 生效日期
+        /// </summary>
+        public DateTime EffectiveDate
+        {
+            get => _effectiveDate;
+            set
+            {
+                if (_effectiveDate != value)
+                {
+                    _effectiveDate = value;
+                    OnPropertyChanged(nameof(EffectiveDate));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 生效单位
+        /// </summary>
+        public string EffectiveUnit
+        {
+            get => _effectiveUnit;
+            set
+            {
+                if (_effectiveUnit != value)
+                {
+                    _effectiveUnit = value;
+                    OnPropertyChanged(nameof(EffectiveUnit));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 预警天数
+        /// </summary>
+        public int AlarmDays
+        {
+            get => _alarmDays;
+            set
+            {
+                if (_alarmDays != value)
+                {
+                    _alarmDays = value;
+                    OnPropertyChanged(nameof(AlarmDays));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 库存上限
+        /// </summary>
+        public int StockUpperLimit
+        {
+            get => _stockUpperLimit;
+            set
+            {
+                if (_stockUpperLimit != value)
+                {
+                    _stockUpperLimit = value;
+                    OnPropertyChanged(nameof(StockUpperLimit));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 库存下限
+        /// </summary>
+        public int StockLowerLimit
+        {
+            get => _stockLowerLimit;
+            set
+            {
+                if (_stockLowerLimit != value)
+                {
+                    _stockLowerLimit = value;
+                    OnPropertyChanged(nameof(StockLowerLimit));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 采购价格
+        /// </summary>
+        public decimal PurchasePrice
+        {
+            get => _purchasePrice;
+            set
+            {
+                if (_purchasePrice != value)
+                {
+                    _purchasePrice = value;
+                    OnPropertyChanged(nameof(PurchasePrice));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 销售价格
+        /// </summary>
+        public decimal SalesPrice
+        {
+            get => _salesPrice;
+            set
+            {
+                if (_salesPrice != value)
+                {
+                    _salesPrice = value;
+                    OnPropertyChanged(nameof(SalesPrice));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 备注
+        /// </summary>
+        public string Remarks
+        {
+            get => _remarks;
+            set
+            {
+                if (_remarks != value)
+                {
+                    _remarks = value;
+                    OnPropertyChanged(nameof(Remarks));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 物料图片
+        /// </summary>
+        public string MaterialImage
+        {
+            get => _materialImage;
+            set
+            {
+                if (_materialImage != value)
+                {
+                    _materialImage = value;
+                    OnPropertyChanged(nameof(MaterialImage));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 附件
+        /// </summary>
+        public string Attachment
+        {
+            get => _attachment;
+            set
+            {
+                if (_attachment != value)
+                {
+                    _attachment = value;
+                    OnPropertyChanged(nameof(Attachment));
                 }
             }
         }
