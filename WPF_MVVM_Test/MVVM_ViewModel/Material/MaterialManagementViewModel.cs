@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model.Material;
+using WPF_MVVM_Test.Services.Material;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 {
@@ -11,9 +12,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
     /// </summary>
     public class MaterialManagementViewModel : BaseViewModel
     {
+        private readonly MaterialService _materialService;
         private ObservableCollection<MVVM_Model.Material.Material> _materialItems;
         private string _materialNameFilter = string.Empty;
-        private string _materialCodeFilter = string.Empty;
+        private string _materialNumberFilter = string.Empty;
         private string _categoryFilter = string.Empty;
         private bool _isLoading = false;
         private int _currentPage = 1;
@@ -24,15 +26,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 
         public MaterialManagementViewModel()
         {
+            // 初始化服务
+            _materialService = new MaterialService();
+            
             // 初始化集合
             _materialItems = new ObservableCollection<MVVM_Model.Material.Material>();
 
             // 初始化命令
             SearchCommand = CreateCommand(ExecuteSearch);
             RefreshCommand = CreateCommand(ExecuteRefresh);
-            AddMaterialCommand = CreateCommand(ExecuteAddMaterial);
             EditMaterialCommand = CreateCommand<MVVM_Model.Material.Material>(ExecuteEditMaterial);
-            DeleteMaterialCommand = CreateCommand<MVVM_Model.Material.Material>(ExecuteDeleteMaterial);
             
             // 分页命令
             FirstPageCommand = CreateCommand(ExecuteFirstPage, CanExecuteFirstPage);
@@ -41,8 +44,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             LastPageCommand = CreateCommand(ExecuteLastPage, CanExecuteLastPage);
             GoToPageCommand = CreateCommand(ExecuteGoToPage);
 
-            // 加载测试数据
-            LoadTestData();
+            // 加载数据
+            LoadMaterialsAsync();
         }
 
         #region 属性
@@ -66,12 +69,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
         }
 
         /// <summary>
-        /// 物料编码过滤条件
+        /// 物料编号过滤条件
         /// </summary>
-        public string MaterialCodeFilter
+        public string MaterialNumberFilter
         {
-            get => _materialCodeFilter;
-            set => SetProperty(ref _materialCodeFilter, value);
+            get => _materialNumberFilter;
+            set => SetProperty(ref _materialNumberFilter, value);
         }
 
         /// <summary>
@@ -168,9 +171,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 
         public ICommand SearchCommand { get; }
         public ICommand RefreshCommand { get; }
-        public ICommand AddMaterialCommand { get; }
         public ICommand EditMaterialCommand { get; }
-        public ICommand DeleteMaterialCommand { get; }
 
         // 分页命令
         public ICommand FirstPageCommand { get; }
@@ -183,35 +184,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 
         #region 命令执行方法
 
-        private void ExecuteSearch()
+        private async void ExecuteSearch()
         {
-            IsLoading = true;
-            
-            // 模拟搜索延迟
-            System.Threading.Tasks.Task.Delay(500).ContinueWith(_ =>
-            {
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    LoadTestData(); // 重新加载数据（实际项目中会根据搜索条件调用API）
-                    IsLoading = false;
-                });
-            });
+            CurrentPage = 1;
+            await LoadMaterialsAsync();
         }
 
-        private void ExecuteRefresh()
+        private async void ExecuteRefresh()
         {
             MaterialNameFilter = string.Empty;
-            MaterialCodeFilter = string.Empty;
+            MaterialNumberFilter = string.Empty;
             CategoryFilter = string.Empty;
             CurrentPage = 1;
-            LoadTestData();
-        }
-
-        private void ExecuteAddMaterial()
-        {
-            // TODO: 打开新增物料对话框
-            System.Windows.MessageBox.Show("新增物料功能待实现", "提示", 
-                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            await LoadMaterialsAsync();
         }
 
         private void ExecuteEditMaterial(MVVM_Model.Material.Material material)
@@ -219,24 +204,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             if (material != null)
             {
                 // TODO: 打开编辑物料对话框
-                System.Windows.MessageBox.Show($"编辑物料：{material.MaterialName}", "提示", 
+                System.Windows.MessageBox.Show($"编辑物料：{material.MaterialName}\nID: {material.Id}", "物料详情", 
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-            }
-        }
-
-        private void ExecuteDeleteMaterial(MVVM_Model.Material.Material material)
-        {
-            if (material != null)
-            {
-                var result = System.Windows.MessageBox.Show($"确定要删除物料 '{material.MaterialName}' 吗？", 
-                    "确认删除", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
-                
-                if (result == System.Windows.MessageBoxResult.Yes)
-                {
-                    MaterialItems.Remove(material);
-                    TotalItems = MaterialItems.Count;
-                    UpdatePagination();
-                }
             }
         }
 
@@ -244,44 +213,44 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
 
         #region 分页方法
 
-        private void ExecuteFirstPage()
+        private async void ExecuteFirstPage()
         {
             CurrentPage = 1;
-            LoadCurrentPageData();
+            await LoadMaterialsAsync();
         }
 
-        private void ExecutePreviousPage()
+        private async void ExecutePreviousPage()
         {
             if (CurrentPage > 1)
             {
                 CurrentPage--;
-                LoadCurrentPageData();
+                await LoadMaterialsAsync();
             }
         }
 
-        private void ExecuteNextPage()
+        private async void ExecuteNextPage()
         {
             if (CurrentPage < TotalPages)
             {
                 CurrentPage++;
-                LoadCurrentPageData();
+                await LoadMaterialsAsync();
             }
         }
 
-        private void ExecuteLastPage()
+        private async void ExecuteLastPage()
         {
             CurrentPage = TotalPages;
-            LoadCurrentPageData();
+            await LoadMaterialsAsync();
         }
 
-        private void ExecuteGoToPage()
+        private async void ExecuteGoToPage()
         {
             if (int.TryParse(JumpToPage, out int pageNumber))
             {
                 if (pageNumber >= 1 && pageNumber <= TotalPages)
                 {
                     CurrentPage = pageNumber;
-                    LoadCurrentPageData();
+                    await LoadMaterialsAsync();
                 }
             }
         }
@@ -299,12 +268,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             (LastPageCommand as RelayCommand)?.RaiseCanExecuteChanged();
         }
 
-        private void LoadCurrentPageData()
-        {
-            // 实际项目中这里会调用API获取指定页的数据
-            // 这里只是模拟分页效果
-        }
-
         private void UpdatePagination()
         {
             TotalPages = (int)Math.Ceiling((double)TotalItems / PageSize);
@@ -319,94 +282,104 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
         #region 数据加载
 
         /// <summary>
-        /// 加载测试数据
+        /// 加载物料数据
+        /// </summary>
+        private async System.Threading.Tasks.Task LoadMaterialsAsync()
+        {
+            IsLoading = true;
+            
+            try
+            {
+                var response = await _materialService.GetMaterialsByCategoryAsync(
+                    categoryId: CategoryFilter,
+                    pageIndex: CurrentPage,
+                    pageSize: PageSize
+                );
+
+                if (response.IsSuc)
+                {
+                    MaterialItems.Clear();
+                    
+                    // 根据搜索条件过滤数据
+                    var filteredData = response.Data.Data.AsEnumerable();
+                    
+                    if (!string.IsNullOrEmpty(MaterialNameFilter))
+                    {
+                        filteredData = filteredData.Where(m => m.MaterialName.Contains(MaterialNameFilter, StringComparison.OrdinalIgnoreCase));
+                    }
+                    
+                    if (!string.IsNullOrEmpty(MaterialNumberFilter))
+                    {
+                        filteredData = filteredData.Where(m => m.MaterialNumber.Contains(MaterialNumberFilter, StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    foreach (var item in filteredData)
+                    {
+                        MaterialItems.Add(item);
+                    }
+
+                    TotalItems = response.Data.TotalCount;
+                    TotalPages = response.Data.TotalPage;
+                    UpdatePagination();
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show($"加载物料数据失败：{response.Msg}", "错误", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    
+                    // 如果API失败，加载测试数据
+                    LoadTestData();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"加载物料数据异常：{ex.Message}", "错误", 
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                
+                // 异常时加载测试数据
+                LoadTestData();
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
+
+        /// <summary>
+        /// 加载测试数据（备用）
         /// </summary>
         private void LoadTestData()
         {
             MaterialItems.Clear();
 
-            // 创建测试数据
+            // 创建测试数据，匹配API返回的数据结构
             var testData = new[]
             {
                 new MVVM_Model.Material.Material
                 {
-                    MaterialCode = "WLH02154",
-                    MaterialName = "物料一",
-                    Specification = "BLUE",
-                    Unit = "个",
-                    Category = "实物一",
-                    Supplier = "采购",
-                    Price = 25.50m,
-                    StockQuantity = 100,
-                    MinStock = 20,
-                    ImageUrl = "/Images/material1.jpg",
-                    Status = "启用",
-                    CreatedTime = DateTime.Now.AddDays(-10),
-                    Remark = "测试物料1"
+                    Id = "48c19b28-20f3-4b40-9696-243770b7b5e7",
+                    MaterialNumber = "PVC-AUTO-002",
+                    MaterialName = "汽车内饰软PVC薄膜",
+                    SpecificationModel = "1.2mm×1500mm",
+                    Unit = "平方米",
+                    MaterialType = 1,
+                    MaterialProperty = "外购",
+                    MaterialCategoryId = "3d91bbf6-5a50-49e8-8bde-49908d92e804",
+                    MaterialCategoryName = "汽车用硬 PVC",
+                    Status = "启用"
                 },
                 new MVVM_Model.Material.Material
                 {
-                    MaterialCode = "WLH02155",
-                    MaterialName = "物料二",
-                    Specification = "RED",
-                    Unit = "个",
-                    Category = "实物二",
-                    Supplier = "采购",
-                    Price = 30.00m,
-                    StockQuantity = 15,
-                    MinStock = 20,
-                    ImageUrl = "/Images/material2.jpg",
-                    Status = "启用",
-                    CreatedTime = DateTime.Now.AddDays(-8),
-                    Remark = "测试物料2"
-                },
-                new MVVM_Model.Material.Material
-                {
-                    MaterialCode = "WLH02156",
-                    MaterialName = "物料三",
-                    Specification = "GREEN",
-                    Unit = "个",
-                    Category = "实物三",
-                    Supplier = "采购",
-                    Price = 18.75m,
-                    StockQuantity = 80,
-                    MinStock = 30,
-                    ImageUrl = "/Images/material3.jpg",
-                    Status = "启用",
-                    CreatedTime = DateTime.Now.AddDays(-5),
-                    Remark = "测试物料3"
-                },
-                new MVVM_Model.Material.Material
-                {
-                    MaterialCode = "WLH02157",
-                    MaterialName = "物料四",
-                    Specification = "YELLOW",
-                    Unit = "个",
-                    Category = "实物四",
-                    Supplier = "采购",
-                    Price = 42.30m,
-                    StockQuantity = 50,
-                    MinStock = 25,
-                    ImageUrl = "/Images/material4.jpg",
-                    Status = "启用",
-                    CreatedTime = DateTime.Now.AddDays(-3),
-                    Remark = "测试物料4"
-                },
-                new MVVM_Model.Material.Material
-                {
-                    MaterialCode = "WLH02158",
-                    MaterialName = "物料五",
-                    Specification = "BLACK",
-                    Unit = "个",
-                    Category = "实物五",
-                    Supplier = "采购",
-                    Price = 35.80m,
-                    StockQuantity = 10,
-                    MinStock = 15,
-                    ImageUrl = "/Images/material5.jpg",
-                    Status = "停用",
-                    CreatedTime = DateTime.Now.AddDays(-1),
-                    Remark = "测试物料5"
+                    Id = "0050bdd4-c2d3-4c0a-9075-9ed8b800fa40",
+                    MaterialNumber = "PVC-ELE-001",
+                    MaterialName = "电气用硬PVC管",
+                    SpecificationModel = "Φ20×2.0mm",
+                    Unit = "米",
+                    MaterialType = 1,
+                    MaterialProperty = "外购",
+                    MaterialCategoryId = "b928523c-5a6a-41ed-88fa-287dd3ca5ba0",
+                    MaterialCategoryName = "电气用硬 PVC",
+                    Status = "启用"
                 }
             };
 
@@ -416,6 +389,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
             }
 
             TotalItems = MaterialItems.Count;
+            TotalPages = 1;
             UpdatePagination();
         }
 

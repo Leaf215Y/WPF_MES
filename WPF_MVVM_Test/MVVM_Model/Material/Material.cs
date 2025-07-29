@@ -8,32 +8,45 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
     /// </summary>
     public class Material : INotifyPropertyChanged
     {
-        private string _materialCode = string.Empty;
+        private string _id = string.Empty;
+        private string _materialNumber = string.Empty;
         private string _materialName = string.Empty;
-        private string _specification = string.Empty;
+        private string _specificationModel = string.Empty;
         private string _unit = string.Empty;
-        private string _category = string.Empty;
-        private string _supplier = string.Empty;
-        private decimal _price;
-        private int _stockQuantity;
-        private int _minStock;
-        private string _imageUrl = string.Empty;
+        private int _materialType;
+        private string _materialProperty = string.Empty;
+        private string _materialCategoryId = string.Empty;
+        private string _materialCategoryName = string.Empty;
         private string _status = string.Empty;
-        private DateTime _createdTime = DateTime.Now;
-        private string _remark = string.Empty;
 
         /// <summary>
-        /// 物料编码
+        /// 物料ID
         /// </summary>
-        public string MaterialCode
+        public string Id
         {
-            get => _materialCode;
+            get => _id;
             set
             {
-                if (_materialCode != value)
+                if (_id != value)
                 {
-                    _materialCode = value;
-                    OnPropertyChanged(nameof(MaterialCode));
+                    _id = value;
+                    OnPropertyChanged(nameof(Id));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 物料编号
+        /// </summary>
+        public string MaterialNumber
+        {
+            get => _materialNumber;
+            set
+            {
+                if (_materialNumber != value)
+                {
+                    _materialNumber = value;
+                    OnPropertyChanged(nameof(MaterialNumber));
                 }
             }
         }
@@ -57,15 +70,15 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
         /// <summary>
         /// 规格型号
         /// </summary>
-        public string Specification
+        public string SpecificationModel
         {
-            get => _specification;
+            get => _specificationModel;
             set
             {
-                if (_specification != value)
+                if (_specificationModel != value)
                 {
-                    _specification = value;
-                    OnPropertyChanged(nameof(Specification));
+                    _specificationModel = value;
+                    OnPropertyChanged(nameof(SpecificationModel));
                 }
             }
         }
@@ -87,97 +100,65 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
         }
 
         /// <summary>
-        /// 物料分类
+        /// 物料类型
         /// </summary>
-        public string Category
+        public int MaterialType
         {
-            get => _category;
+            get => _materialType;
             set
             {
-                if (_category != value)
+                if (_materialType != value)
                 {
-                    _category = value;
-                    OnPropertyChanged(nameof(Category));
+                    _materialType = value;
+                    OnPropertyChanged(nameof(MaterialType));
                 }
             }
         }
 
         /// <summary>
-        /// 供应商
+        /// 物料属性
         /// </summary>
-        public string Supplier
+        public string MaterialProperty
         {
-            get => _supplier;
+            get => _materialProperty;
             set
             {
-                if (_supplier != value)
+                if (_materialProperty != value)
                 {
-                    _supplier = value;
-                    OnPropertyChanged(nameof(Supplier));
+                    _materialProperty = value;
+                    OnPropertyChanged(nameof(MaterialProperty));
                 }
             }
         }
 
         /// <summary>
-        /// 单价
+        /// 物料分类ID
         /// </summary>
-        public decimal Price
+        public string MaterialCategoryId
         {
-            get => _price;
+            get => _materialCategoryId;
             set
             {
-                if (_price != value)
+                if (_materialCategoryId != value)
                 {
-                    _price = value;
-                    OnPropertyChanged(nameof(Price));
+                    _materialCategoryId = value;
+                    OnPropertyChanged(nameof(MaterialCategoryId));
                 }
             }
         }
 
         /// <summary>
-        /// 库存数量
+        /// 物料分类名称
         /// </summary>
-        public int StockQuantity
+        public string MaterialCategoryName
         {
-            get => _stockQuantity;
+            get => _materialCategoryName;
             set
             {
-                if (_stockQuantity != value)
+                if (_materialCategoryName != value)
                 {
-                    _stockQuantity = value;
-                    OnPropertyChanged(nameof(StockQuantity));
-                }
-            }
-        }
-
-        /// <summary>
-        /// 最小库存
-        /// </summary>
-        public int MinStock
-        {
-            get => _minStock;
-            set
-            {
-                if (_minStock != value)
-                {
-                    _minStock = value;
-                    OnPropertyChanged(nameof(MinStock));
-                }
-            }
-        }
-
-        /// <summary>
-        /// 物料图片URL
-        /// </summary>
-        public string ImageUrl
-        {
-            get => _imageUrl;
-            set
-            {
-                if (_imageUrl != value)
-                {
-                    _imageUrl = value;
-                    OnPropertyChanged(nameof(ImageUrl));
+                    _materialCategoryName = value;
+                    OnPropertyChanged(nameof(MaterialCategoryName));
                 }
             }
         }
@@ -197,43 +178,6 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
                 }
             }
         }
-
-        /// <summary>
-        /// 创建时间
-        /// </summary>
-        public DateTime CreatedTime
-        {
-            get => _createdTime;
-            set
-            {
-                if (_createdTime != value)
-                {
-                    _createdTime = value;
-                    OnPropertyChanged(nameof(CreatedTime));
-                }
-            }
-        }
-
-        /// <summary>
-        /// 备注
-        /// </summary>
-        public string Remark
-        {
-            get => _remark;
-            set
-            {
-                if (_remark != value)
-                {
-                    _remark = value;
-                    OnPropertyChanged(nameof(Remark));
-                }
-            }
-        }
-
-        /// <summary>
-        /// 是否库存不足
-        /// </summary>
-        public bool IsLowStock => StockQuantity <= MinStock;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
