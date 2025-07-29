@@ -27,7 +27,7 @@
 
         <!-- 标题区域 -->
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <TextBlock Text="BOM信息编辑" 
+            <TextBlock Text="基础信息" 
                        FontSize="24" 
                        FontWeight="Bold" 
                        Foreground="#2E3440"
@@ -63,20 +63,20 @@
                              Margin="0,0,10,15"
                              Height="50"/>
 
+                    <!-- 版本 -->
+                    <TextBox Grid.Row="1" Grid.Column="0"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             materialDesign:HintAssist.Hint="BOM版本"
+                             Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,10,15"
+                             Height="50"/>
+
                     <!-- 产品名称 -->
                     <TextBox Grid.Row="0" Grid.Column="1"
                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                              materialDesign:HintAssist.Hint="产品名称"
                              Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged}"
                              Margin="10,0,0,15"
-                             Height="50"/>
-
-                    <!-- 版本 -->
-                    <TextBox Grid.Row="1" Grid.Column="0"
-                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                             materialDesign:HintAssist.Hint="版本"
-                             Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"
-                             Margin="0,0,10,15"
                              Height="50"/>
 
                     <!-- 颜色代码 -->
@@ -199,6 +199,7 @@
                 </Grid>
             </materialDesign:Card>
         </ScrollViewer>
+
 
         <!-- 按钮区域 -->
         <StackPanel Grid.Row="2" 

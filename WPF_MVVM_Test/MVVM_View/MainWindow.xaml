@@ -7,6 +7,7 @@
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:uc="clr-namespace:WPF_MVVM_Test.MVVM_View.UserControl"
         xmlns:pl="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
+        xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MVVM 管理系统"
@@ -271,6 +272,11 @@
                         <!-- Bom管理页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsBomPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:BomManagement/>
+                        </ContentControl>
+
+                        <!-- BOM新增页面 -->
+                        <ContentControl Visibility="{Binding IsBomAddPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <bom:BomAddPage/>
                         </ContentControl>
 
                         <!-- 新增生产计划页面 -->

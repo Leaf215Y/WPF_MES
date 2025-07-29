@@ -128,4 +128,25 @@ namespace WPF_MVVM_Test.MVVM_Model
         public int TotalPage { get; set; }
         public List<ProductModel> Data { get; set; } = new();
     }
+
+    /// <summary>
+    /// 产品API响应模型
+    /// </summary>
+    public class ProductApiResponses
+    {
+        public ProductDataWrappers Data { get; set; } = new();
+        public bool IsSuc { get; set; }
+        public int Code { get; set; }
+        public string Msg { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 产品数据包装器
+    /// </summary>
+    public class ProductDataWrappers
+    {
+        public int TotalCount { get; set; }
+        public int TotalPage { get; set; }
+        public List<ProductEntity> Data { get; set; } = new();
+    }
 }

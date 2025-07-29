@@ -111,6 +111,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 订阅生产计划页面的导航事件
             ProductPlanViewModel.RequestNavigateToAddPage += () => CurrentPage = "新增生产计划";
+            
+            // 订阅BOM管理页面的导航事件
+            BomManagementViewModel.RequestNavigateToPage += (pageName) => CurrentPage = pageName;
 
             // 初始化时加载真实API数据
             LoadUsersFromApi();
@@ -289,6 +292,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsReportPageVisible));
                 OnPropertyChanged(nameof(IsProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsBomPageVisible));
+                OnPropertyChanged(nameof(IsBomAddPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
@@ -352,6 +356,13 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// Bom管理页面是否可见
         /// </summary>
         public bool IsBomPageVisible => CurrentPage == "Bom管理";
+
+        /// <summary>
+        /// BOM新增页面是否可见
+        /// </summary>
+        public bool IsBomAddPageVisible => CurrentPage == "BOM新增";
+
+        /// <summary>
         /// 新增生产计划页面是否可见
         /// </summary>
         public bool IsAddProductPlanPageVisible => CurrentPage == "新增生产计划";

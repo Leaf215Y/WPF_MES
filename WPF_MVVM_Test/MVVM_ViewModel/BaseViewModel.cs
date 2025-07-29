@@ -157,4 +157,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             CommandManager.InvalidateRequerySuggested();
         }
     }
+
+    #endregion
 }

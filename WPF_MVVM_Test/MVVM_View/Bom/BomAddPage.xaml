@@ -1,0 +1,233 @@
+<UserControl x:Class="WPF_MVVM_Test.MVVM_View.Bom.BomAddPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
+             xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1000">
+
+    <UserControl.DataContext>
+        <vm:BomAddViewModel/>
+    </UserControl.DataContext>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 基础信息 -->
+            <GroupBox Header="基础信息" Grid.Row="0" Style="{StaticResource MaterialDesignCardGroupBox}">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- BOM编号 -->
+                    <TextBox Grid.Row="0" Grid.Column="0" 
+                             Text="{Binding BomNumber, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="* BOM编号" 
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 系统编号（只读） -->
+                    <TextBox Grid.Row="0" Grid.Column="1" 
+                             Text="{Binding SystemNumber}"
+                             materialDesign:HintAssist.Hint="系统编号" 
+                             IsReadOnly="True" 
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 默认BOM选择 -->
+                    <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="* 默认BOM" VerticalAlignment="Center" Margin="5"/>
+                        <RadioButton Content="是" 
+                                     IsChecked="{Binding IsDefaultBom}" 
+                                     GroupName="DefaultBom" 
+                                     Margin="5"/>
+                        <RadioButton Content="否" 
+                                     GroupName="DefaultBom" 
+                                     Margin="5"/>
+                    </StackPanel>
+
+                    <!-- BOM版本（只读，从产品选择后自动填充） -->
+                    <TextBox Grid.Row="1" Grid.Column="0" 
+                             Text="{Binding BomVersion}"
+                             materialDesign:HintAssist.Hint="BOM版本" 
+                             IsReadOnly="True"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 产品名称（点击弹出选择框） -->
+                    <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="5">
+                        <TextBox Text="{Binding ProductName}"
+                                 materialDesign:HintAssist.Hint="* 产品名称" 
+                                 IsReadOnly="True"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <Button HorizontalAlignment="Right" 
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0"
+                                Style="{StaticResource MaterialDesignIconButton}"
+                                Command="{Binding SelectProductCommand}"
+                                ToolTip="选择产品">
+                            <materialDesign:PackIcon Kind="Magnify" Width="20" Height="20"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- 产品编号（只读，从产品选择后自动填充） -->
+                    <TextBox Grid.Row="2" Grid.Column="0" 
+                             Text="{Binding ProductNumber}"
+                             materialDesign:HintAssist.Hint="产品编号" 
+                             IsReadOnly="True"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 规格型号（只读，从产品选择后自动填充） -->
+                    <TextBox Grid.Row="2" Grid.Column="1" 
+                             Text="{Binding Specification}"
+                             materialDesign:HintAssist.Hint="规格型号" 
+                             IsReadOnly="True"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 单位（只读，从产品选择后自动填充） -->
+                    <TextBox Grid.Row="2" Grid.Column="2" 
+                             Text="{Binding Unit}"
+                             materialDesign:HintAssist.Hint="单位" 
+                             IsReadOnly="True"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                    
+                    <!-- 日产量 -->
+                    <TextBox Grid.Row="2" Grid.Column="3" 
+                             Text="{Binding DailyOutput, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="日产量" 
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+
+                    <!-- 备注 -->
+                    <TextBox Grid.Row="3" Grid.ColumnSpan="4" 
+                             Text="{Binding Remark, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="备注" 
+                             AcceptsReturn="True" 
+                             TextWrapping="Wrap" 
+                             Height="80" 
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}" 
+                             Margin="5"/>
+                </Grid>
+            </GroupBox>
+
+            <!-- 物料配件 -->
+            <GroupBox Header="物料配件" Grid.Row="1" Margin="0,20,0,0" Style="{StaticResource MaterialDesignCardGroupBox}">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <Button Content="添加" Style="{StaticResource MaterialDesignRaisedButton}" Margin="5"/>
+                        <Button Content="移除" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="5"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="1" Margin="5" AutoGenerateColumns="False" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn/>
+                            <DataGridTextColumn Header="序号" Binding="{Binding Index}"/>
+                            <DataGridTextColumn Header="物料名称" Binding="{Binding MaterialName}"/>
+                            <DataGridTextColumn Header="物料编号" Binding="{Binding MaterialNumber}"/>
+                            <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}"/>
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}"/>
+                            <DataGridTemplateColumn Header="操作">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="移除" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </GroupBox>
+
+            <!-- 工艺路线 -->
+            <GroupBox Header="工艺路线" Grid.Row="2" Margin="0,20,0,0" Style="{StaticResource MaterialDesignCardGroupBox}">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+                        <Button Content="设置" Style="{StaticResource MaterialDesignRaisedButton}" Margin="5"/>
+                        <Button Content="清除" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="5"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="5">
+                        <TextBlock Text="工艺路线名称: 新产品工艺路线" VerticalAlignment="Center" Margin="5"/>
+                        <TextBlock Text="工艺路线编号: GYLX05484" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                    </StackPanel>
+                    
+                    <!-- 工艺步骤 -->
+                    <ItemsControl Grid.Row="2" Margin="5">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <materialDesign:Card Padding="10" Margin="5" UniformCornerRadius="15">
+                                        <TextBlock Text="{Binding Name}"/>
+                                    </materialDesign:Card>
+                                    <materialDesign:PackIcon Kind="ChevronRight" VerticalAlignment="Center" Margin="5,0"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                        
+                    </ItemsControl>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="5">
+                        <Button Content="添加" Style="{StaticResource MaterialDesignRaisedButton}" Margin="5"/>
+                        <Button Content="移除" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="5"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="4" Margin="5" AutoGenerateColumns="False" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn/>
+                            <DataGridTextColumn Header="序号" Binding="{Binding Index}"/>
+                            <DataGridTextColumn Header="物料编号" Binding="{Binding MaterialNumber}"/>
+                            <DataGridTextColumn Header="物料名称" Binding="{Binding MaterialName}"/>
+                            <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}"/>
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}"/>
+                            <DataGridTextColumn Header="使用量" Binding="{Binding Usage}"/>
+                            <DataGridTextColumn Header="用料比例" Binding="{Binding Ratio}"/>
+                            <DataGridTemplateColumn Header="操作">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="编辑" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                            <Button Content="移除" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </GroupBox>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

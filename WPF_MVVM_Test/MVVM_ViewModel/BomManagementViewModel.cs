@@ -43,7 +43,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             GoToPageCommand = CreateCommand(ExecuteGoToPage, CanExecuteGoToPage);
             DecomposeBomCommand = CreateCommand<BomItem>(ExecuteDecomposeBom);
             EditBomCommand = CreateCommand<BomItem>(ExecuteEditBom);
-            
+            AddBomCommand = CreateCommand(ExecuteAddBom);
+
             // 初始加载数据
             _ = LoadBomDataAsync();
         }
@@ -246,6 +247,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         public ICommand EditBomCommand { get; }
 
+        /// <summary>
+        /// 新增BOM命令
+        /// </summary>
+        public ICommand AddBomCommand { get; }
+
+        /// <summary>
+        /// 页面导航事件 - 用于通知主窗口切换页面
+        /// </summary>
+        public static event Action<string> RequestNavigateToPage;
+
         #endregion
 
         #region 命令执行方法
@@ -408,6 +419,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 _ = LoadBomDataAsync();
             }
         }
+
+        /// <summary>
+        /// 执行新增BOM
+        /// </summary>
+        private void ExecuteAddBom()
+        {
+            // 触发页面导航事件，通知主窗口切换到BOM新增页面
+            RequestNavigateToPage?.Invoke("BOM新增");
+        }
+        
 
         #endregion
 
