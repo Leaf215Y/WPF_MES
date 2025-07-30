@@ -468,7 +468,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"加载BOM数据失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                //MessageBox.Show($"加载BOM数据失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {

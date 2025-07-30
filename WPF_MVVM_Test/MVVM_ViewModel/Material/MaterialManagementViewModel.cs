@@ -338,18 +338,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
                 }
                 else
                 {
-                    System.Windows.MessageBox.Show($"加载物料数据失败：{response.Msg}", "错误", 
+                  /*  System.Windows.MessageBox.Show($"加载物料数据失败：{response.Msg}", "错误", 
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
-                    
+                    */
                     // 如果API失败，加载测试数据
                     LoadTestData();
                 }
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"加载物料数据异常：{ex.Message}", "错误", 
+                /*System.Windows.MessageBox.Show($"加载物料数据异常：{ex.Message}", "错误", 
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
-                
+                */
                 // 异常时加载测试数据
                 LoadTestData();
             }

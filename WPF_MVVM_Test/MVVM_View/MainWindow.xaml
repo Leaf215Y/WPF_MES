@@ -12,7 +12,7 @@
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="MVVM 管理系统"
+        Title="MES管理系统"
         Height="700"
         Width="1000"
         WindowStartupLocation="CenterScreen"
@@ -312,7 +312,7 @@
 
                         <!-- 报表管理页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsReportPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <uc:ReportManagement DataContext="{Binding _reportManagementViewModel}"/>
+                            <uc:ReportManagement DataContext="{Binding ReportManagementViewModel}"/>
                         </ContentControl>
 
 

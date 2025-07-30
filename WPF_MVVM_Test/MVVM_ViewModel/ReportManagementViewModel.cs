@@ -22,6 +22,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ObservableCollection<string> ReportTypes { get; }
 
         /// <summary>
+        /// 报表数据集合
+        /// </summary>
+        public ObservableCollection<ReportItem> ReportData { get; }
+
+        /// <summary>
         /// 选中的报表类型
         /// </summary>
         public string SelectedReportType
@@ -81,9 +86,73 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 "错误分析报表"
             };
 
+            // 初始化报表数据
+            ReportData = new ObservableCollection<ReportItem>();
+            InitializeTestData();
+
             // 初始化命令
             GenerateReportCommand = CreateCommand(ExecuteGenerateReport, CanExecuteGenerateReport);
             ExportReportCommand = CreateCommand(ExecuteExportReport, CanExecuteExportReport);
+        }
+
+        /// <summary>
+        /// 初始化测试数据
+        /// </summary>
+        private void InitializeTestData()
+        {
+            // 清空现有数据
+            ReportData.Clear();
+
+            // 添加模拟数据
+            ReportData.Add(new ReportItem
+            {
+                Id = "R001",
+                Name = "系统登录统计",
+                Type = "用户报表",
+                Date = DateTime.Now.AddDays(-10),
+                Value = 156,
+                Status = "已完成"
+            });
+
+            ReportData.Add(new ReportItem
+            {
+                Id = "R002",
+                Name = "系统性能分析",
+                Type = "性能统计报表",
+                Date = DateTime.Now.AddDays(-5),
+                Value = 89.5,
+                Status = "已完成"
+            });
+
+            ReportData.Add(new ReportItem
+            {
+                Id = "R003",
+                Name = "错误日志汇总",
+                Type = "错误分析报表",
+                Date = DateTime.Now.AddDays(-2),
+                Value = 23,
+                Status = "处理中"
+            });
+
+            ReportData.Add(new ReportItem
+            {
+                Id = "R004",
+                Name = "用户活跃度分析",
+                Type = "用户报表",
+                Date = DateTime.Now.AddDays(-1),
+                Value = 78.3,
+                Status = "已完成"
+            });
+
+            ReportData.Add(new ReportItem
+            {
+                Id = "R005",
+                Name = "系统资源占用",
+                Type = "性能统计报表",
+                Date = DateTime.Now,
+                Value = 45.2,
+                Status = "处理中"
+            });
         }
 
         /// <summary>
@@ -98,18 +167,32 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 模拟报表生成过程
                 System.Threading.Tasks.Task.Run(async () =>
                 {
-                    await System.Threading.Tasks.Task.Delay(2000); // 模拟耗时操作
-                    
-                    // 在UI线程更新状态
-                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    try 
                     {
-                        ReportStatus = $"报表生成完成！类型：{SelectedReportType}，时间范围：{StartDate:yyyy-MM-dd} 至 {EndDate:yyyy-MM-dd}";
-                    });
+                        await System.Threading.Tasks.Task.Delay(2000); // 模拟耗时操作
+                        
+                        // 在UI线程更新状态
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            // 更新测试数据
+                            InitializeTestData();
+                            
+                            ReportStatus = $"报表生成完成！类型：{SelectedReportType}，时间范围：{StartDate:yyyy-MM-dd} 至 {EndDate:yyyy-MM-dd}";
+                        });
+                    }
+                    catch
+                    {
+                        // 在UI线程更新状态
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            ReportStatus = "生成报表过程中发生错误";
+                        });
+                    }
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                ReportStatus = $"生成报表失败：{ex.Message}";
+                ReportStatus = "生成报表失败，请稍后再试";
             }
         }
 
@@ -133,17 +216,27 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 模拟导出过程
                 System.Threading.Tasks.Task.Run(async () =>
                 {
-                    await System.Threading.Tasks.Task.Delay(1000);
-                    
-                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    try
                     {
-                        ReportStatus = "报表导出成功！已保存到桌面。";
-                    });
+                        await System.Threading.Tasks.Task.Delay(1000);
+                        
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            ReportStatus = "报表导出成功！已保存到桌面。";
+                        });
+                    }
+                    catch
+                    {
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            ReportStatus = "导出报表过程中发生错误";
+                        });
+                    }
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                ReportStatus = $"导出报表失败：{ex.Message}";
+                ReportStatus = "导出报表失败，请稍后再试";
             }
         }
 
@@ -152,7 +245,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         private bool CanExecuteExportReport()
         {
-            return ReportStatus.Contains("生成完成");
+            return ReportData.Count > 0;
         }
+    }
+
+    /// <summary>
+    /// 报表项数据模型
+    /// </summary>
+    public class ReportItem
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Type { get; set; }
+        public DateTime Date { get; set; }
+        public double Value { get; set; }
+        public string Status { get; set; }
     }
 }

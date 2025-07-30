@@ -100,6 +100,75 @@ namespace WPF_MVVM_Test.Services
         }
 
         /// <summary>
+        /// 获取用户列表 - 带超时和静默错误处理
+        /// </summary>
+        /// <param name="userName">用户名筛选（可选）</param>
+        /// <param name="userEmail">邮箱筛选（可选）</param>
+        /// <param name="userPhone">手机号筛选（可选）</param>
+        /// <param name="sorting">排序方式，默认为0</param>
+        /// <param name="skipCount">跳过数量，默认为0</param>
+        /// <param name="maxResultCount">最大返回数量，默认为100</param>
+        /// <param name="timeoutSeconds">超时时间（秒），默认为3秒</param>
+        /// <returns>用户列表，如果请求失败则返回空列表</returns>
+        public async Task<List<User>> GetUsersSilentlyAsync(
+            string? userName = null,
+            string? userEmail = null,
+            string? userPhone = null,
+            string sorting = "0",
+            int skipCount = 0,
+            int maxResultCount = 100,
+            int timeoutSeconds = 3)
+        {
+            try
+            {
+                // 创建取消令牌，设置超时时间
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+                
+                // 构建查询参数
+                var queryParams = new List<string>();
+
+                if (!string.IsNullOrEmpty(userName))
+                    queryParams.Add($"UserName={Uri.EscapeDataString(userName)}");
+
+                if (!string.IsNullOrEmpty(userEmail))
+                    queryParams.Add($"UserEmail={Uri.EscapeDataString(userEmail)}");
+
+                if (!string.IsNullOrEmpty(userPhone))
+                    queryParams.Add($"UserPhone={Uri.EscapeDataString(userPhone)}");
+
+                queryParams.Add($"Sorting={sorting}");
+                queryParams.Add($"SkipCount={skipCount}");
+                queryParams.Add($"MaxResultCount={maxResultCount}");
+
+                // 构建完整URL
+                var queryString = string.Join("&", queryParams);
+                var requestUrl = $"{BASE_URL}?{queryString}";
+
+                // 发送GET请求，带取消令牌
+                var response = await _httpClient.GetAsync(requestUrl, cts.Token);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var jsonContent = await response.Content.ReadAsStringAsync();
+
+                    // 解析JSON响应
+                    var apiResponse = JsonSerializer.Deserialize<ApiResponseWrapper>(jsonContent, _jsonOptions);
+
+                    return apiResponse?.Data?.Data ?? new List<User>();
+                }
+                
+                // 请求失败，返回空列表，不抛出异常
+                return new List<User>();
+            }
+            catch (Exception)
+            {
+                // 捕获所有异常但不抛出，静默处理
+                // 返回空列表
+                return new List<User>();
+            }
+        }
+
+        /// <summary>
         /// 释放资源
         /// </summary>
         public void Dispose()

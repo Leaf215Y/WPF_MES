@@ -49,6 +49,7 @@
                                Margin="0,0,10,10"/>
                     <ComboBox Grid.Row="0" Grid.Column="1"
                               ItemsSource="{Binding ReportTypes}"
+                              SelectedItem="{Binding SelectedReportType}"
                               Margin="0,0,20,10"
                               Padding="8"/>
 
@@ -59,6 +60,7 @@
                                Margin="0,0,10,10"/>
                     <DatePicker Grid.Row="0" Grid.Column="3"
                                 Margin="0,0,0,10"
+                                SelectedDate="{Binding StartDate}"
                                 Padding="8"/>
 
                     <!-- 结束日期 -->
@@ -68,6 +70,7 @@
                                Margin="0,0,10,10"/>
                     <DatePicker Grid.Row="1" Grid.Column="1"
                                 Margin="0,0,20,10"
+                                SelectedDate="{Binding EndDate}"
                                 Padding="8"/>
 
                     <!-- 操作按钮 -->
@@ -81,12 +84,14 @@
                                 BorderThickness="0"
                                 Padding="15,8"
                                 Margin="0,0,10,0"
+                                Command="{Binding GenerateReportCommand}"
                                 Cursor="Hand"/>
                         <Button Content="📤 导出报表"
                                 Background="#2196F3"
                                 Foreground="White"
                                 BorderThickness="0"
                                 Padding="15,8"
+                                Command="{Binding ExportReportCommand}"
                                 Cursor="Hand"/>
                     </StackPanel>
 
@@ -111,12 +116,45 @@
                                FontWeight="Bold"
                                Margin="0,0,0,15"/>
                     
-                    <TextBlock Text="报表内容将在这里显示..."
+                    <!-- 报表数据表格 -->
+                    <DataGrid ItemsSource="{Binding ReportData}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              GridLinesVisibility="Horizontal"
+                              HeadersVisibility="Column"
+                              Background="White"
+                              RowBackground="White"
+                              AlternatingRowBackground="#F8F9FA"
+                              BorderThickness="1"
+                              BorderBrush="#E0E0E0"
+                              Height="250"
+                              Margin="0,10,0,0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" 
+                                                Binding="{Binding Id}" 
+                                                Width="80"/>
+                            <DataGridTextColumn Header="名称" 
+                                                Binding="{Binding Name}" 
+                                                Width="150"/>
+                            <DataGridTextColumn Header="类型" 
+                                                Binding="{Binding Type}" 
+                                                Width="120"/>
+                            <DataGridTextColumn Header="日期" 
+                                                Binding="{Binding Date, StringFormat=\{0:yyyy-MM-dd\}}" 
+                                                Width="120"/>
+                            <DataGridTextColumn Header="数值" 
+                                                Binding="{Binding Value}" 
+                                                Width="100"/>
+                            <DataGridTextColumn Header="状态" 
+                                                Binding="{Binding Status}" 
+                                                Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Text="{Binding ReportStatus}"
                                FontSize="14"
-                               Foreground="#999"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Margin="0,50,0,0"/>
+                               Foreground="#666"
+                               Margin="0,15,0,0"/>
                 </StackPanel>
             </Border>
         </StackPanel>
