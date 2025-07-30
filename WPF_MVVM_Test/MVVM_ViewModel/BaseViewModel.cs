@@ -182,6 +182,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             return new RelayCommand(() => _ = execute(), canExecute);
         }
+
+        /// <summary>
+        /// 释放资源的虚方法，子类可以重写以释放特定资源
+        /// </summary>
+        public virtual void Dispose()
+        {
+            // 基类无需释放特定资源
+        }
     }
 
     /// <summary>
