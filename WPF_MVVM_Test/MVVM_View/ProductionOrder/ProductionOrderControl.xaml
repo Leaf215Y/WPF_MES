@@ -55,6 +55,7 @@
         </Style>
 
         <!-- 状态颜色转换器 -->
+        <local:StatusColorConverter x:Key="StatusColorConverter"/>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         
         <!-- 工单进度样式 -->
@@ -158,22 +159,16 @@
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
 
-                <!-- 左侧固定列 -->
-                <DataGrid Grid.Column="0" ItemsSource="{Binding ProductionOrders}" 
+                <!-- 数据表格 -->
+                <DataGrid Grid.Row="0" ItemsSource="{Binding ProductionOrders}" 
                           AutoGenerateColumns="False" CanUserAddRows="False"
-                          CanUserDeleteRows="False" CanUserReorderColumns="False"
+                          CanUserDeleteRows="False" CanUserReorderColumns="True"
                           CanUserResizeColumns="True" CanUserResizeRows="False"
                           GridLinesVisibility="Horizontal" HeadersVisibility="Column"
                           AlternatingRowBackground="#F8F9FA" RowBackground="White"
-                          BorderThickness="0,0,1,0" HorizontalGridLinesBrush="#E8E8E8"
-                          VerticalGridLinesBrush="#E8E8E8" FontSize="14"
-                          FrozenColumnCount="5">
+                          BorderThickness="0" HorizontalGridLinesBrush="#E8E8E8"
+                          VerticalGridLinesBrush="Transparent" FontSize="14">
                     
                     <DataGrid.Columns>
                         <!-- 复选框列 -->
@@ -240,49 +235,13 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-
-                <!-- 中间可滚动列 -->
-                <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Hidden">
-                    <DataGrid ItemsSource="{Binding ProductionOrders}" 
-                              AutoGenerateColumns="False" CanUserAddRows="False"
-                              CanUserDeleteRows="False" CanUserReorderColumns="True"
-                              CanUserResizeColumns="True" CanUserResizeRows="False"
-                              GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                              AlternatingRowBackground="#F8F9FA" RowBackground="White"
-                              BorderThickness="0" HorizontalGridLinesBrush="#E8E8E8"
-                              VerticalGridLinesBrush="Transparent" FontSize="14">
                         
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="关联计划" Binding="{Binding AssociatedPlan}" Width="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="产品编号" Binding="{Binding ProductNumber}" Width="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="规格型号" Binding="{Binding Specification}" Width="100" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="产品类型" Binding="{Binding ProductType}" Width="100" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="80" IsReadOnly="True"/>
-                            
-                            <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="100" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="实际生产数量" Binding="{Binding ActualQuantity}" Width="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="需求日期" Binding="{Binding DemandDate, StringFormat=yyyy-MM-dd}" Width="100" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="计划开工时间" Binding="{Binding StartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="计划完工时间" Binding="{Binding EndTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="实际开工时间" Binding="{Binding ActualStartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="实际完工时间" Binding="{Binding ActualEndTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </ScrollViewer>
-
-                <!-- 右侧固定列 -->
-                <DataGrid Grid.Column="2" ItemsSource="{Binding ProductionOrders}" 
-                          AutoGenerateColumns="False" CanUserAddRows="False"
-                          CanUserDeleteRows="False" CanUserReorderColumns="False"
-                          CanUserResizeColumns="True" CanUserResizeRows="False"
-                          GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                          AlternatingRowBackground="#F8F9FA" RowBackground="White"
-                          BorderThickness="1,0,0,0" HorizontalGridLinesBrush="#E8E8E8"
-                          VerticalGridLinesBrush="#E8E8E8" FontSize="14">
-                    
-                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="100" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="实际生产数量" Binding="{Binding ActualQuantity}" Width="120" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="计划开工时间" Binding="{Binding StartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="计划完工时间" Binding="{Binding EndTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="实际开工时间" Binding="{Binding ActualStartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="150" IsReadOnly="True"/>
+                        
                         <!-- 状态列 -->
                         <DataGridTemplateColumn Header="状态" Width="100" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>

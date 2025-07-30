@@ -189,7 +189,7 @@
                              HorizontalContentAlignment="Left"
                              Margin="10,5"
                              Cursor="Hand"/>
-<Button Command="{Binding ShowProductOrderCommand}"
+                    <Button Command="{Binding ShowProductOrderCommand}"
                              Content="🏭 生产工单"
                              Height="50"
                              FontSize="14"

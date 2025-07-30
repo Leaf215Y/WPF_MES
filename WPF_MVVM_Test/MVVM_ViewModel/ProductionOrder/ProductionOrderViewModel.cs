@@ -372,9 +372,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             if (order != null)
             {
-                order.Status = 3; // 设置为已完成
+                order.Status = 2; // 设置为已完成
                 order.StatusText = "已完成";
-                order.ActualEndTime = DateTime.Now; // 设置实际完工时间
                 Message = $"✅ 生产工单 {order.OrderNumber} 已完成";
             }
         }
@@ -456,7 +455,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             {
                 order.Status = 3; // 设置为已完成
                 order.StatusText = "已完成";
-                order.ActualEndTime = DateTime.Now; // 设置实际完工时间
             }
             Message = $"✅ 已结束 {selectedOrders.Count} 个工单";
         }
@@ -545,9 +543,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     Id = Guid.NewGuid(),
                     Index = i,
                     OrderNumber = $"GDBH{i:D4}",
-                    ProductName = "新产品02",
-                    ProductNumber = $"CP{i:D3}",
-                    Specification = "红色",
+                    ProductName = "新产品工单",
+                    ProductNumber = $"P{i:D3}",
+                    Specification = $"规格{i}",
                     Unit = "个",
                     PlanQuantity = 500,
                     ActualQuantity = status >= 2 ? random.Next(100, 500) : 0,
@@ -556,10 +554,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     StartTime = DateTime.Parse("2025-07-29 15:39"),
                     EndTime = DateTime.Parse("2025-07-29 15:39"),
                     ActualStartTime = status >= 2 ? DateTime.Parse("2025-07-29 15:39") : null,
-                    ActualEndTime = status == 3 ? DateTime.Parse("2025-07-29 15:39") : null,
-                    AssociatedPlan = "新产品计划",
-                    ProductType = "半成品",
-                    DemandDate = DateTime.Parse("2025-07-29"),
                     CreatedTime = DateTime.Now.AddDays(-random.Next(1, 60)),
                     Remark = $"测试生产工单{i}"
                 };
@@ -660,10 +654,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         private int _index;
         private bool _isSelected;
         private DateTime? _actualStartTime;
-        private DateTime? _actualEndTime;
-        private string _associatedPlan = string.Empty;
-        private string _productType = string.Empty;
-        private DateTime? _demandDate;
 
         // 工序进度属性
         private string _process1Progress = "0%";
@@ -759,39 +749,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             get => _actualStartTime;
             set => SetProperty(ref _actualStartTime, value);
-        }
-
-        public DateTime? ActualEndTime
-        {
-            get => _actualEndTime;
-            set => SetProperty(ref _actualEndTime, value);
-        }
-
-        /// <summary>
-        /// 关联计划
-        /// </summary>
-        public string AssociatedPlan
-        {
-            get => _associatedPlan;
-            set => SetProperty(ref _associatedPlan, value);
-        }
-
-        /// <summary>
-        /// 产品类型
-        /// </summary>
-        public string ProductType
-        {
-            get => _productType;
-            set => SetProperty(ref _productType, value);
-        }
-
-        /// <summary>
-        /// 需求日期
-        /// </summary>
-        public DateTime? DemandDate
-        {
-            get => _demandDate;
-            set => SetProperty(ref _demandDate, value);
         }
 
         public DateTime CreatedTime
