@@ -88,11 +88,17 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 初始化报表管理ViewModel
             _reportManagementViewModel = new ReportManagementViewModel();
-             // 初始化新增/编辑生产计划ViewModel
+            // 初始化新增/编辑生产计划ViewModel
             AddProductPlanViewModel = new AddProductPlanViewModel();
 
             // 初始化生产工单ViewModel
             ProductionOrderViewModel = new ProductionOrderViewModel();
+
+            // 初始化AI聊天ViewModel
+            ChatViewModel = new ChatViewModel();
+
+            // 初始化数据导出ViewModel
+            ExportViewModel = new ExportViewModel();
 
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
@@ -113,6 +119,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowMaterialCommand = CreateCommand(() => CurrentPage = "物料管理");
             ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
             ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
+            ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
+            ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -306,6 +314,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsMaterialPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsProductOrderPageVisible));
+                OnPropertyChanged(nameof(IsAiChatPageVisible));
+                OnPropertyChanged(nameof(IsDataExportPageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -322,6 +332,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowMaterialCommand { get; }
         public ICommand ShowAddProductPlanCommand { get; }
         public ICommand ShowProductOrderCommand { get; }
+        public ICommand ShowAiChatCommand { get; }
+        public ICommand ShowDataExportCommand { get; }
+
         public ICommand LogoutCommand { get; }
 
         /// <summary>
@@ -348,7 +361,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产工单ViewModel
         /// </summary>
         public ProductionOrderViewModel ProductionOrderViewModel { get; }
-        
+
+        /// AI聊天ViewModel实例
+        /// </summary>
+        public ChatViewModel ChatViewModel { get; }
+
+        /// <summary>
+        /// 数据导出ViewModel实例
+        /// </summary>
+        public ExportViewModel ExportViewModel { get; }
+
         /// <summary>
         /// 刷新用户列表命令
         /// </summary>
@@ -397,11 +419,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产工单页面是否可见
         /// </summary>
         public bool IsProductOrderPageVisible => CurrentPage == "生产工单";
+        /// AI聊天页面是否可见
+        /// </summary>
+        public bool IsAiChatPageVisible => CurrentPage == "AI聊天";
+
+        /// <summary>
+        /// 数据导出页面是否可见
+        /// </summary>
+        public bool IsDataExportPageVisible => CurrentPage == "数据导出";
+
         /// <summary>
         /// 系统设置页面是否可见
         /// </summary>
         public bool IsSettingsPageVisible => CurrentPage == "设置";
-       
+
 
 
 
@@ -735,8 +766,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                     // 登录成功，读取返回的内容
                     string responseContent = await response.Content.ReadAsStringAsync();
 
-                    // 显示服务器返回的详细信息（用于调试）
-                    MessageBox.Show($"服务器返回：{responseContent}", "调试信息", MessageBoxButton.OK, MessageBoxImage.Information);
+                    // 显示简单的登录成功消息
+                    MessageBox.Show("登录成功", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
 
                     // 这里可以解析返回的Token等信息
                     // 例如：var result = JsonSerializer.Deserialize<LoginResult>(responseContent);
