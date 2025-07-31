@@ -6,7 +6,7 @@ using System.Windows.Data;
 namespace WPF_MVVM_Test.MVVM_View.Material
 {
     /// <summary>
-    /// 行索引转换器 - 用于显示DataGrid的行号
+    /// 行索引转换器
     /// </summary>
     public class RowIndexConverter : IValueConverter
     {
@@ -14,9 +14,14 @@ namespace WPF_MVVM_Test.MVVM_View.Material
         {
             if (value is DataGridRow row)
             {
-                return (row.GetIndex() + 1).ToString();
+                var dataGrid = ItemsControl.ItemsControlFromItemContainer(row) as DataGrid;
+                if (dataGrid != null)
+                {
+                    int index = dataGrid.ItemContainerGenerator.IndexFromContainer(row);
+                    return (index + 1).ToString();
+                }
             }
-            return "1";
+            return "0";
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

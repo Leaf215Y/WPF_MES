@@ -149,7 +149,7 @@
                           HeadersVisibility="Column"
                           SelectionMode="Single"
                           AlternatingRowBackground="#F8F9FA"
-                          FontSize="12">
+                          FontSize="12" SelectionChanged="DataGrid_SelectionChanged_1">
 
                     <DataGrid.Columns>
                         <!-- BOM编号 -->
@@ -224,7 +224,7 @@
                                             Width="*"/>
                         
                         <!-- 操作列 -->
-                        <DataGridTemplateColumn Header="操作" Width="120">
+                        <DataGridTemplateColumn Header="操作" Width="180">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -234,7 +234,7 @@
                                                 Style="{StaticResource MaterialDesignOutlinedButton}"
                                                 Content="分解"
                                                 Height="28"
-                                                Width="45"
+                                                Width="60"
                                                 FontSize="10"
                                                 Margin="0,0,5,0"/>
                                         
@@ -244,7 +244,7 @@
                                                 Style="{StaticResource MaterialDesignRaisedButton}"
                                                 Content="修改"
                                                 Height="28"
-                                                Width="45"
+                                                Width="60"
                                                 FontSize="10"/>
                                     </StackPanel>
                                 </DataTemplate>

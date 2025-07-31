@@ -50,6 +50,15 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
         }
 
         /// <summary>
+        /// API返回的名称字段（用于JSON反序列化）
+        /// </summary>
+        public string Name
+        {
+            get => _categoryName;
+            set => CategoryName = value;
+        }
+
+        /// <summary>
         /// 父级分类ID
         /// </summary>
         public string ParentId
@@ -142,7 +151,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
         }
 
         /// <summary>
-        /// 获取模拟数据
+        /// 获取模拟数据（匹配API结构）
         /// </summary>
         /// <returns></returns>
         public static List<MaterialCategory> GetMockData()
@@ -151,73 +160,83 @@ namespace WPF_MVVM_Test.MVVM_Model.Material
             {
                 new MaterialCategory
                 {
-                    Id = "3d91bbf6-5a50-49e8-8bde-49908d92e804",
-                    CategoryName = "汽车用硬 PVC",
-                    ParentId = "",
+                    Id = "eebee2ec-8c56-42b6-9402-efc83949fc84",
+                    CategoryName = "包装材料",
+                    ParentId = "00000000-0000-0000-0000-000000000000",
                     Level = 0,
                     Children = new List<MaterialCategory>
                     {
                         new MaterialCategory
                         {
-                            Id = "3d91bbf6-5a50-49e8-8bde-49908d92e805",
-                            CategoryName = "汽车内饰PVC",
-                            ParentId = "3d91bbf6-5a50-49e8-8bde-49908d92e804",
-                            Level = 1
+                            Id = "c7cac173-30c3-46ba-bd07-5378624f75a5",
+                            CategoryName = "塑料袋",
+                            ParentId = "eebee2ec-8c56-42b6-9402-efc83949fc84",
+                            Level = 1,
+                            Children = new List<MaterialCategory>()
                         },
                         new MaterialCategory
                         {
-                            Id = "3d91bbf6-5a50-49e8-8bde-49908d92e806",
-                            CategoryName = "汽车外饰PVC",
-                            ParentId = "3d91bbf6-5a50-49e8-8bde-49908d92e804",
-                            Level = 1
+                            Id = "ca1ee54e-a323-42b7-a852-4246483914d9",
+                            CategoryName = "纸箱",
+                            ParentId = "eebee2ec-8c56-42b6-9402-efc83949fc84",
+                            Level = 1,
+                            Children = new List<MaterialCategory>()
                         }
                     }
                 },
                 new MaterialCategory
                 {
-                    Id = "b928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                    CategoryName = "电气用硬 PVC",
-                    ParentId = "",
+                    Id = "762db92e-f6e5-4f75-904e-42a8e6f84d49",
+                    CategoryName = "原材料",
+                    ParentId = "00000000-0000-0000-0000-000000000000",
                     Level = 0,
                     Children = new List<MaterialCategory>
                     {
                         new MaterialCategory
                         {
-                            Id = "b928523c-5a6a-41ed-88fa-287dd3ca5ba1",
-                            CategoryName = "电气管材",
-                            ParentId = "b928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                            Level = 1
-                        },
-                        new MaterialCategory
-                        {
-                            Id = "b928523c-5a6a-41ed-88fa-287dd3ca5ba2",
-                            CategoryName = "电气配件",
-                            ParentId = "b928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                            Level = 1
-                        }
-                    }
-                },
-                new MaterialCategory
-                {
-                    Id = "c928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                    CategoryName = "建筑材料",
-                    ParentId = "",
-                    Level = 0,
-                    Children = new List<MaterialCategory>
-                    {
-                        new MaterialCategory
-                        {
-                            Id = "c928523c-5a6a-41ed-88fa-287dd3ca5ba1",
-                            CategoryName = "水泥制品",
-                            ParentId = "c928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                            Level = 1
-                        },
-                        new MaterialCategory
-                        {
-                            Id = "c928523c-5a6a-41ed-88fa-287dd3ca5ba2",
-                            CategoryName = "钢材制品",
-                            ParentId = "c928523c-5a6a-41ed-88fa-287dd3ca5ba0",
-                            Level = 1
+                            Id = "a765376d-9c6b-4e14-a44c-5b5a04760e78",
+                            CategoryName = "塑料材料",
+                            ParentId = "762db92e-f6e5-4f75-904e-42a8e6f84d49",
+                            Level = 1,
+                            Children = new List<MaterialCategory>
+                            {
+                                new MaterialCategory
+                                {
+                                    Id = "ab485e94-5531-4e60-aa2f-c3d31b05f251",
+                                    CategoryName = "PVC",
+                                    ParentId = "a765376d-9c6b-4e14-a44c-5b5a04760e78",
+                                    Level = 2,
+                                    Children = new List<MaterialCategory>
+                                    {
+                                        new MaterialCategory
+                                        {
+                                            Id = "756feec6-bcef-4d30-9573-3e772a941dd3",
+                                            CategoryName = "硬质 PVC",
+                                            ParentId = "ab485e94-5531-4e60-aa2f-c3d31b05f251",
+                                            Level = 3,
+                                            Children = new List<MaterialCategory>
+                                            {
+                                                new MaterialCategory
+                                                {
+                                                    Id = "3d91bbf6-5a50-49e8-8bde-49908d92e804",
+                                                    CategoryName = "汽车用硬 PVC",
+                                                    ParentId = "756feec6-bcef-4d30-9573-3e772a941dd3",
+                                                    Level = 4,
+                                                    Children = new List<MaterialCategory>()
+                                                },
+                                                new MaterialCategory
+                                                {
+                                                    Id = "b928523c-5a6a-41ed-88fa-287dd3ca5ba0",
+                                                    CategoryName = "电气用硬 PVC",
+                                                    ParentId = "756feec6-bcef-4d30-9573-3e772a941dd3",
+                                                    Level = 4,
+                                                    Children = new List<MaterialCategory>()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
