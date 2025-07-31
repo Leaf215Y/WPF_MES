@@ -12,6 +12,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Process
     {
         private string _id = string.Empty;
         private string _processStepName = string.Empty;
+        private bool _isSelected = false;
 
         /// <summary>
         /// 工序ID
@@ -43,6 +44,22 @@ namespace WPF_MVVM_Test.MVVM_Model.Process
                 {
                     _processStepName = value;
                     OnPropertyChanged(nameof(ProcessStepName));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 是否选中
+        /// </summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected != value)
+                {
+                    _isSelected = value;
+                    OnPropertyChanged(nameof(IsSelected));
                 }
             }
         }

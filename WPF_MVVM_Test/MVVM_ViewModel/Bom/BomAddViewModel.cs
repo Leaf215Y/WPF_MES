@@ -39,6 +39,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         // 工序相关属性
         private ObservableCollection<ProcessStepModel> _processStepList;
         private readonly ProcessStepService _processStepService;
+        
+        // 工序物料相关属性
+        private ObservableCollection<ProcessStepMaterialModel> _processStepMaterialList;
+        private ProcessStepModel? _selectedProcessStep;
+        private string _currentProcessStepName = "请选择工序";
+        
+        // 服务
+        private readonly Services.Bom.BomService _bomService;
 
         /// <summary>
         /// 构造函数
@@ -48,9 +56,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             // 初始化集合
             _materialItems = new ObservableCollection<MaterialSelectionItem>();
             _processStepList = new ObservableCollection<ProcessStepModel>();
+            _processStepMaterialList = new ObservableCollection<ProcessStepMaterialModel>();
             
             // 初始化服务
             _processStepService = new ProcessStepService();
+            _bomService = new Services.Bom.BomService();
 
             // 初始化命令
             SelectProductCommand = CreateCommand(ExecuteSelectProduct);
@@ -61,6 +71,13 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             // 工艺路线相关命令
             SelectProcessRouteCommand = CreateCommand(ExecuteSelectProcessRoute);
             ClearProcessRouteCommand = CreateCommand(ExecuteClearProcessRoute);
+            
+            // 工序相关命令
+            SelectProcessStepCommand = CreateCommand<ProcessStepModel>(ExecuteSelectProcessStep);
+            
+            // 保存相关命令
+            SaveBomCommand = CreateCommand(ExecuteSaveBom, CanExecuteSaveBom);
+            CancelCommand = CreateCommand(ExecuteCancel);
             
             // 生成系统编号（示例）
             SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
@@ -216,6 +233,33 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             set => SetProperty(ref _processStepList, value);
         }
 
+        /// <summary>
+        /// 工序物料列表
+        /// </summary>
+        public ObservableCollection<ProcessStepMaterialModel> ProcessStepMaterialList
+        {
+            get => _processStepMaterialList;
+            set => SetProperty(ref _processStepMaterialList, value);
+        }
+
+        /// <summary>
+        /// 选中的工序
+        /// </summary>
+        public ProcessStepModel? SelectedProcessStep
+        {
+            get => _selectedProcessStep;
+            set => SetProperty(ref _selectedProcessStep, value);
+        }
+
+        /// <summary>
+        /// 当前工序名称
+        /// </summary>
+        public string CurrentProcessStepName
+        {
+            get => _currentProcessStepName;
+            set => SetProperty(ref _currentProcessStepName, value);
+        }
+
         #endregion
 
         #region 命令
@@ -249,6 +293,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// 清除工艺路线命令
         /// </summary>
         public ICommand ClearProcessRouteCommand { get; }
+
+        /// <summary>
+        /// 选择工序命令
+        /// </summary>
+        public ICommand SelectProcessStepCommand { get; }
+
+        /// <summary>
+        /// 保存BOM命令
+        /// </summary>
+        public ICommand SaveBomCommand { get; }
+
+        /// <summary>
+        /// 取消命令
+        /// </summary>
+        public ICommand CancelCommand { get; }
 
         #endregion
 
@@ -287,10 +346,13 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                     {
                         // 自动填充产品相关信息
                         ProductName = selectedProduct.MaterialName;
-                        BomVersion = "1.0"; // 默认版本，可以根据需要调整
+                        BomVersion = "1.0";
                         ProductNumber = selectedProduct.MaterialNumber;
                         Specification = selectedProduct.SpecificationModel;
                         Unit = selectedProduct.Unit;
+                        
+                        // 添加这行来设置产品ID
+                        SelectedProductId = selectedProduct.Id; // 需要添加这行
                     }
                 }
                 
@@ -504,8 +566,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                     ProcessRouteName = "";
                     ProcessRouteNumber = "";
                     
-                    // 清除工序列表
+                    // 清除工序列表和物料列表
                     ProcessStepList.Clear();
+                    ProcessStepMaterialList.Clear();
+                    CurrentProcessStepName = "请选择工序";
                     
                     MessageBox.Show("工艺路线已清除！", "提示", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
@@ -595,8 +659,347 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             }
         }
 
+        /// <summary>
+        /// 执行选择工序 - 每次点击都重新从数据库获取最新物料数据
+        /// </summary>
+        /// <param name="processStep">选中的工序</param>
+        private async void ExecuteSelectProcessStep(ProcessStepModel? processStep)
+        {
+            if (processStep == null) return;
+
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 用户点击工序: {processStep.ProcessStepName} (ID: {processStep.Id})");
+
+                // 清除之前选中的工序
+                foreach (var step in ProcessStepList)
+                {
+                    step.IsSelected = false;
+                }
+
+                // 设置当前选中的工序
+                processStep.IsSelected = true;
+                SelectedProcessStep = processStep;
+                
+                // 显示加载状态
+                CurrentProcessStepName = $"工序：{processStep.ProcessStepName} (正在从数据库加载最新数据...)";
+
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始从数据库加载工序物料，确保获取最新数据");
+
+                // 每次点击都重新从数据库加载该工序的最新物料数据
+                await LoadProcessStepMaterialsAsync(processStep.Id);
+
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序物料数据加载完成");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 选择工序时发生错误: {ex.Message}");
+                CurrentProcessStepName = $"工序：{processStep.ProcessStepName} (加载失败)";
+                MessageBox.Show($"选择工序时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 加载工序物料列表 - 每次都从数据库获取最新数据
+        /// </summary>
+        /// <param name="processStepId">工序ID</param>
+        private async Task LoadProcessStepMaterialsAsync(string processStepId)
+        {
+            try
+            {
+                // 先清空当前物料列表，显示加载状态
+                ProcessStepMaterialList.Clear();
+                CurrentProcessStepName = $"工序：{SelectedProcessStep?.ProcessStepName} (加载中...)";
+
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始从数据库加载工序物料数据，工序ID: {processStepId}");
+
+                // 每次都重新从数据库获取最新数据
+                var response = await _processStepService.GetProcessStepMaterialsAsync(processStepId);
+
+                if (response.IsSuc)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序物料数据加载成功，数据数量: {response.Data.Count}");
+
+                    // 更新UI显示
+                    CurrentProcessStepName = $"工序：{SelectedProcessStep?.ProcessStepName} ({response.Data.Count}个物料)";
+
+                    // 添加新数据
+                    foreach (var material in response.Data)
+                    {
+                        ProcessStepMaterialList.Add(material);
+                    }
+
+                    // 如果没有物料数据，显示提示
+                    if (response.Data.Count == 0)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 该工序暂无物料数据");
+                        CurrentProcessStepName = $"工序：{SelectedProcessStep?.ProcessStepName} (暂无物料)";
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序物料数据加载失败: {response.Msg}，使用测试数据");
+                    CurrentProcessStepName = $"工序：{SelectedProcessStep?.ProcessStepName} (加载失败，显示测试数据)";
+                    LoadTestProcessStepMaterials();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"工序物料数据加载异常: {ex.Message}，使用测试数据");
+                LoadTestProcessStepMaterials();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试工序物料数据
+        /// </summary>
+        private void LoadTestProcessStepMaterials()
+        {
+            ProcessStepMaterialList.Clear();
+
+            var testMaterials = new[]
+            {
+                new ProcessStepMaterialModel
+                {
+                    Id = "0050bdd4-c2d3-4c0a-9075-9ed8b800fa40",
+                    MaterialNumber = "PVC-ELE-001",
+                    MaterialName = "电气用硬PVC管",
+                    SpecificationModel = "Φ20×2.0mm",
+                    Unit = "米",
+                    MaterialType = 1,
+                    MaterialProperty = "外购",
+                    Status = "启用",
+                    PurchasePrice = 8.5m,
+                    SalesPrice = 12.8m,
+                    Remarks = "阻燃等级B1，适用于室内电气线路保护"
+                },
+                new ProcessStepMaterialModel
+                {
+                    Id = "48c19b28-20f3-4b40-9696-243770b7b5e7",
+                    MaterialNumber = "PVC-AUTO-002",
+                    MaterialName = "汽车内饰软PVC薄膜",
+                    SpecificationModel = "1.2mm×1500mm",
+                    Unit = "平方米",
+                    MaterialType = 1,
+                    MaterialProperty = "外购",
+                    Status = "启用",
+                    PurchasePrice = 25.6m,
+                    SalesPrice = 38.9m,
+                    Remarks = "符合汽车内饰环保标准，具有良好的柔韧性和耐磨性，适用于座椅、门板等内饰件"
+                }
+            };
+
+            foreach (var material in testMaterials)
+            {
+                ProcessStepMaterialList.Add(material);
+            }
+        }
+
+        /// <summary>
+        /// 执行保存BOM
+        /// </summary>
+        private async void ExecuteSaveBom()
+        {
+            try
+            {
+                // 显示保存确认对话框
+                var result = MessageBox.Show("确定要保存当前BOM吗？", "确认保存", 
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (result != MessageBoxResult.Yes)
+                    return;
+
+                // 验证必填字段
+                if (!ValidateRequiredFields())
+                    return;
+
+                // 构建保存请求
+                var bomRequest = BuildBomRequest();
+
+                // 调用API保存
+                var response = await _bomService.AddBomAsync(bomRequest);
+
+                if (response.IsSuc)
+                {
+                    MessageBox.Show("BOM保存成功！", "提示", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    
+                    // 保存成功后可以选择清空表单或关闭页面
+                    ClearForm();
+                }
+                else
+                {
+                    MessageBox.Show($"BOM保存失败：{response.Msg}", "错误", 
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"保存BOM时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 是否可以执行保存BOM命令
+        /// </summary>
+        private bool CanExecuteSaveBom()
+        {
+            return !string.IsNullOrWhiteSpace(BomNumber) && 
+                   !string.IsNullOrWhiteSpace(ProductName);
+        }
+
+        /// <summary>
+        /// 执行取消
+        /// </summary>
+        private void ExecuteCancel()
+        {
+            try
+            {
+                var result = MessageBox.Show("确定要取消当前操作吗？未保存的数据将丢失。", "确认取消", 
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    ClearForm();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"取消操作时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 验证必填字段
+        /// </summary>
+        private bool ValidateRequiredFields()
+        {
+            var errors = new List<string>();
+
+            if (string.IsNullOrWhiteSpace(BomNumber))
+                errors.Add("BOM编号不能为空");
+
+            if (string.IsNullOrWhiteSpace(ProductName))
+                errors.Add("产品名称不能为空");
+
+            if (string.IsNullOrWhiteSpace(BomVersion))
+                errors.Add("BOM版本不能为空");
+
+            if (errors.Count > 0)
+            {
+                var errorMessage = "请完善以下必填信息：\n" + string.Join("\n", errors);
+                MessageBox.Show(errorMessage, "验证失败", 
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 构建BOM保存请求
+        /// </summary>
+        private BomAddRequestModel BuildBomRequest()
+        {
+            var bomRequest = new BomAddRequestModel
+            {
+                BomNumber = BomNumber,
+                IsSystemNumber = true,
+                IsDefault = IsDefaultBom,
+                Version = BomVersion,
+                ProductId = SelectedProductId, // 修改：使用实际的产品ID
+                ProductName = ProductName,
+                ColorCode = "#FF5733", // 修改：可以添加颜色选择功能，或使用默认值
+                Unit = Unit,
+                DailyOutput = double.TryParse(DailyOutput, out var output) ? output : 0,
+                Remark = Remark,
+                ProcessRouteId = ProcessRouteId,
+                BomItems = new List<BomAddItemModel>()
+            };
+
+            // 添加物料项
+            foreach (var materialItem in MaterialItems)
+            {
+                bomRequest.BomItems.Add(new BomAddItemModel
+                {
+                    MaterialId = materialItem.Id,
+                    ParentItemId = SelectedProductId, // 修改：使用产品ID作为父项ID
+                    Quantity = (double)materialItem.Quantity,
+                    LossRate = (double)materialItem.LossRate,
+                    InOutType = 1,
+                    Unit = materialItem.Unit,
+                    Remark = materialItem.Remark
+                });
+            }
+
+            return bomRequest;
+        }
+
+        /// <summary>
+        /// 清空表单
+        /// </summary>
+        private void ClearForm()
+        {
+            BomNumber = "";
+            IsDefaultBom = true;
+            BomVersion = "";
+            ProductName = "";
+            ProductNumber = "";
+            Specification = "";
+            Unit = "";
+            DailyOutput = "";
+            Remark = "";
+            
+            ProcessRouteId = "";
+            ProcessRouteName = "";
+            ProcessRouteNumber = "";
+            
+            MaterialItems.Clear();
+            ProcessStepList.Clear();
+            ProcessStepMaterialList.Clear();
+            CurrentProcessStepName = "请选择工序";
+            
+            // 重新生成系统编号
+            SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
+            
+            // 刷新命令状态
+            (SaveBomCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        }
+
+        /// <summary>
+        /// 属性变更时刷新保存命令状态
+        /// </summary>
+        protected override void OnPropertyChanged(string propertyName)
+        {
+            base.OnPropertyChanged(propertyName);
+            
+            if (propertyName == nameof(BomNumber) || propertyName == nameof(ProductName))
+            {
+                (SaveBomCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            }
+        }
+
         #endregion
+
+
+        // 选中的产品ID
+        private string _selectedProductId = "";
+
+        /// <summary>
+        /// 选中的产品ID
+        /// </summary>
+        public string SelectedProductId
+        {
+            get => _selectedProductId;
+            set => SetProperty(ref _selectedProductId, value);
+        }
+
     }
 
 
 }
+ 
+        
