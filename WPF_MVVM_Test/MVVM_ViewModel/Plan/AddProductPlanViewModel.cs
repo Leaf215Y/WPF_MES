@@ -5,6 +5,10 @@ using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.MVVM_Model.Plan;
 using System.Linq; // Added for FirstOrDefault
+using System.Net.Http;
+using System.Threading.Tasks;
+using WPF_MVVM_Test.MVVM_Model.Plan;
+using Newtonsoft.Json;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {
@@ -44,6 +48,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
         private bool _showBomWarning = true;
         private bool _hasBomComponents = false;
         private ObservableCollection<BomComponent> _bomComponents = new();
+        private ObservableCollection<BomTreeNode> _bomTree = new();
+        public ObservableCollection<BomTreeNode> BomTree
+        {
+            get => _bomTree;
+            set => SetProperty(ref _bomTree, value);
+        }
         #endregion
 
         #region 公共属性
@@ -672,6 +682,38 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
             }
         }
 
+        private async Task LoadBomTreeAsync(string bomId)
+        {
+            if (string.IsNullOrWhiteSpace(bomId)) return;
+            try
+            {
+                using (var client = new HttpClient())
+                {
+                    var url = $"http://localhost:64922/api/ProductionPlans/bom-structure/{bomId}";
+                    var response = await client.GetStringAsync(url);
+                    var result = JsonConvert.DeserializeObject<BomTreeApiResponse>(response);
+                    BomTree.Clear();
+                    if (result != null && result.data != null)
+                    {
+                        foreach (var node in result.data)
+                            BomTree.Add(node);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"💥 加载BOM树异常: {ex.Message}");
+            }
+        }
+        // BOM树API响应模型
+        public class BomTreeApiResponse
+        {
+            public List<BomTreeNode> data { get; set; }
+            public bool isSuc { get; set; }
+            public int code { get; set; }
+            public string msg { get; set; }
+        }
+
         /// <summary>
         /// 选择BOM
         /// </summary>
@@ -732,6 +774,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                     if(Guid.TryParse(selectedBom.Id, out var bomGuid))
                     {
                         BomId = bomGuid;
+                        // 新增：选择BOM后自动加载BOM树
+                        _ = LoadBomTreeAsync(selectedBom.Id);
                         System.Diagnostics.Debug.WriteLine($"✅ BOM ID解析成功: {bomGuid}");
                     }
                     else

@@ -446,6 +446,24 @@
                                 </ItemsControl>
                             </ScrollViewer>
                         </Border>
+                        <!-- BOM树形结构展示 -->
+                        <TreeView Grid.Row="3" ItemsSource="{Binding BomTree}" Margin="0,10,0,0">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="Bold"/>
+                                        <TextBlock Text="（" />
+                                        <TextBlock Text="{Binding DisplayProductNumber}" />
+                                        <TextBlock Text="，" />
+                                        <TextBlock Text="{Binding DisplaySpecification}" />
+                                        <TextBlock Text="，" />
+                                        <TextBlock Text="{Binding UsageQuantity}" />
+                                        <TextBlock Text="{Binding Unit}" />
+                                        <TextBlock Text="）" />
+                                    </StackPanel>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
                     </Grid>
                 </Expander>
 

@@ -40,4 +40,39 @@ namespace WPF_MVVM_Test.MVVM_Model.Plan
         public string Specification { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// BOM树节点模型（用于树形结构展示）
+    /// </summary>
+    public class BomTreeNode
+    {
+        public string Id { get; set; }
+        public string BomId { get; set; }
+        public string MaterialId { get; set; }
+        public string ParentItemId { get; set; }
+        public double Quantity { get; set; }
+        public string Unit { get; set; }
+        public double LossRate { get; set; }
+        public int InOutType { get; set; }
+        public string Remark { get; set; }
+        public string BomNumber { get; set; }
+        public string BomVersion { get; set; }
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductSpecification { get; set; }
+        public int ProductType { get; set; }
+        public string MaterialName { get; set; }
+        public string MaterialNumber { get; set; }
+        public string MaterialSpecification { get; set; }
+        public int MaterialType { get; set; }
+        public int Sequence { get; set; }
+        public string DisplayName { get; set; }
+        public string DisplayProductNumber { get; set; }
+        public string DisplaySpecification { get; set; }
+        public double UsageQuantity { get; set; }
+        public string UsageRatio { get; set; }
+        public bool IsExpandable { get; set; }
+        public int Level { get; set; }
+        public List<BomTreeNode> Children { get; set; } = new List<BomTreeNode>();
+    }
 }
