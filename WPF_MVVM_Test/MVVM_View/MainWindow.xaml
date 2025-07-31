@@ -10,6 +10,7 @@
         xmlns:po="clr-namespace:WPF_MVVM_Test.MVVM_View.ProductionOrder"
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
+        xmlns:process="clr-namespace:WPF_MVVM_Test.MVVM_View.Process_process"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MES管理系统"
@@ -223,6 +224,18 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowProcessRouteCommand}"
+                            Content="⚙️ 工艺路线管理"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
                     <Button Command="{Binding ShowAiChatCommand}"
                             Content="🤖 AI助手"
@@ -343,6 +356,11 @@
                         <!-- 物料管理页面 -->
                         <ContentControl Visibility="{Binding IsMaterialPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <material:MaterialManagement/>
+                        </ContentControl>
+
+                        <!-- 工艺路线管理页面 -->
+                        <ContentControl Visibility="{Binding IsProcessRoutePageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <process:ProcessRouteManagement/>
                         </ContentControl>
 
                         <!-- AI聊天页面 -->

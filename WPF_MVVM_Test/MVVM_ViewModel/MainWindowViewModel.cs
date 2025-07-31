@@ -121,6 +121,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
             ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
             ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
+            ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -316,6 +317,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsProductOrderPageVisible));
                 OnPropertyChanged(nameof(IsAiChatPageVisible));
                 OnPropertyChanged(nameof(IsDataExportPageVisible));
+                OnPropertyChanged(nameof(IsProcessRoutePageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -334,6 +336,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowProductOrderCommand { get; }
         public ICommand ShowAiChatCommand { get; }
         public ICommand ShowDataExportCommand { get; }
+        public ICommand ShowProcessRouteCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -427,6 +430,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 数据导出页面是否可见
         /// </summary>
         public bool IsDataExportPageVisible => CurrentPage == "数据导出";
+
+        /// <summary>
+        /// 工艺路线管理页面是否可见
+        /// </summary>
+        public bool IsProcessRoutePageVisible => CurrentPage == "工艺路线管理";
 
         /// <summary>
         /// 系统设置页面是否可见

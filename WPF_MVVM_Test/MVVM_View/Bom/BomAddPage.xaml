@@ -232,12 +232,30 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
-                        <Button Content="设置" Style="{StaticResource MaterialDesignRaisedButton}" Margin="5"/>
-                        <Button Content="清除" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="5"/>
+                        <Button Content="设置" 
+                                Style="{StaticResource MaterialDesignRaisedButton}" 
+                                Command="{Binding SelectProcessRouteCommand}"
+                                Margin="5"/>
+                        <Button Content="清除" 
+                                Style="{StaticResource MaterialDesignOutlinedButton}" 
+                                Command="{Binding ClearProcessRouteCommand}"
+                                Margin="5"/>
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="5">
-                        <TextBlock Text="工艺路线名称: 新产品工艺路线" VerticalAlignment="Center" Margin="5"/>
-                        <TextBlock Text="工艺路线编号: GYLX05484" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                        <TextBlock VerticalAlignment="Center" Margin="5">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="工艺路线名称: {0}">
+                                    <Binding Path="ProcessRouteName" TargetNullValue="未选择"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock VerticalAlignment="Center" Margin="5,0,0,0">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="工艺路线编号: {0}">
+                                    <Binding Path="ProcessRouteNumber" TargetNullValue=""/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                     </StackPanel>
                     
                     <!-- 工艺步骤 -->

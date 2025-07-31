@@ -27,6 +27,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         private string _remark = "";
         private ObservableCollection<MaterialSelectionItem> _materialItems;
         private MaterialSelectionItem? _selectedMaterialItem;
+        
+        // 工艺路线相关属性
+        private string _processRouteId = "";
+        private string _processRouteName = "";
+        private string _processRouteNumber = "";
 
         /// <summary>
         /// 构造函数
@@ -41,6 +46,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             AddMaterialCommand = CreateCommand(ExecuteAddMaterial);
             RemoveMaterialCommand = CreateCommand(ExecuteRemoveMaterial, CanExecuteRemoveMaterial);
             RemoveSingleMaterialCommand = CreateCommand<MaterialSelectionItem>(ExecuteRemoveSingleMaterial);
+            
+            // 工艺路线相关命令
+            SelectProcessRouteCommand = CreateCommand(ExecuteSelectProcessRoute);
+            ClearProcessRouteCommand = CreateCommand(ExecuteClearProcessRoute);
             
             // 生成系统编号（示例）
             SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
@@ -160,6 +169,33 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             }
         }
 
+        /// <summary>
+        /// 工艺路线ID
+        /// </summary>
+        public string ProcessRouteId
+        {
+            get => _processRouteId;
+            set => SetProperty(ref _processRouteId, value);
+        }
+
+        /// <summary>
+        /// 工艺路线名称
+        /// </summary>
+        public string ProcessRouteName
+        {
+            get => _processRouteName;
+            set => SetProperty(ref _processRouteName, value);
+        }
+
+        /// <summary>
+        /// 工艺路线编号
+        /// </summary>
+        public string ProcessRouteNumber
+        {
+            get => _processRouteNumber;
+            set => SetProperty(ref _processRouteNumber, value);
+        }
+
         #endregion
 
         #region 命令
@@ -183,6 +219,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// 移除单个物料命令
         /// </summary>
         public ICommand RemoveSingleMaterialCommand { get; }
+
+        /// <summary>
+        /// 选择工艺路线命令
+        /// </summary>
+        public ICommand SelectProcessRouteCommand { get; }
+
+        /// <summary>
+        /// 清除工艺路线命令
+        /// </summary>
+        public ICommand ClearProcessRouteCommand { get; }
 
         #endregion
 
@@ -385,6 +431,65 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             }
 
             return bomItems;
+        }
+
+        /// <summary>
+        /// 执行选择工艺路线
+        /// </summary>
+        private void ExecuteSelectProcessRoute()
+        {
+            try
+            {
+                var dialog = new ProcessRouteSelectionDialog();
+                var result = dialog.ShowDialog();
+
+                if (result == true)
+                {
+                    var selectedProcessRoute = dialog.SelectedProcessRoute;
+                    
+                    if (selectedProcessRoute != null)
+                    {
+                        ProcessRouteId = selectedProcessRoute.Id;
+                        ProcessRouteName = selectedProcessRoute.ProcessRouteName;
+                        ProcessRouteNumber = selectedProcessRoute.ProcessRouteNumber;
+                        
+                        MessageBox.Show($"已选择工艺路线：{selectedProcessRoute.ProcessRouteName}", "提示", 
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"选择工艺路线时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 执行清除工艺路线
+        /// </summary>
+        private void ExecuteClearProcessRoute()
+        {
+            try
+            {
+                var result = MessageBox.Show("确定要清除当前选择的工艺路线吗？", "确认清除", 
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    ProcessRouteId = "";
+                    ProcessRouteName = "";
+                    ProcessRouteNumber = "";
+                    
+                    MessageBox.Show("工艺路线已清除！", "提示", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"清除工艺路线时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         #endregion
