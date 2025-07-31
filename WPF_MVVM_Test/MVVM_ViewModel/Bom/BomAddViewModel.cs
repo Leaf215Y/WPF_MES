@@ -1,8 +1,12 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Input;
+using WPF_MVVM_Test.MVVM_Model.Bom;
+using WPF_MVVM_Test.MVVM_View.Bom;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 {
@@ -21,14 +25,22 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         private string _unit = "";
         private string _dailyOutput = "";
         private string _remark = "";
+        private ObservableCollection<MaterialSelectionItem> _materialItems;
+        private MaterialSelectionItem? _selectedMaterialItem;
 
         /// <summary>
         /// 构造函数
         /// </summary>
         public BomAddViewModel()
         {
+            // 初始化集合
+            _materialItems = new ObservableCollection<MaterialSelectionItem>();
+
             // 初始化命令
             SelectProductCommand = CreateCommand(ExecuteSelectProduct);
+            AddMaterialCommand = CreateCommand(ExecuteAddMaterial);
+            RemoveMaterialCommand = CreateCommand(ExecuteRemoveMaterial, CanExecuteRemoveMaterial);
+            RemoveSingleMaterialCommand = CreateCommand<MaterialSelectionItem>(ExecuteRemoveSingleMaterial);
             
             // 生成系统编号（示例）
             SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
@@ -126,6 +138,28 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             set => SetProperty(ref _remark, value);
         }
 
+        /// <summary>
+        /// 物料项列表
+        /// </summary>
+        public ObservableCollection<MaterialSelectionItem> MaterialItems
+        {
+            get => _materialItems;
+            set => SetProperty(ref _materialItems, value);
+        }
+
+        /// <summary>
+        /// 选中的物料项
+        /// </summary>
+        public MaterialSelectionItem? SelectedMaterialItem
+        {
+            get => _selectedMaterialItem;
+            set
+            {
+                SetProperty(ref _selectedMaterialItem, value);
+                (RemoveMaterialCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            }
+        }
+
         #endregion
 
         #region 命令
@@ -134,6 +168,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// 选择产品命令
         /// </summary>
         public ICommand SelectProductCommand { get; }
+
+        /// <summary>
+        /// 添加物料命令
+        /// </summary>
+        public ICommand AddMaterialCommand { get; }
+
+        /// <summary>
+        /// 移除物料命令
+        /// </summary>
+        public ICommand RemoveMaterialCommand { get; }
+
+        /// <summary>
+        /// 移除单个物料命令
+        /// </summary>
+        public ICommand RemoveSingleMaterialCommand { get; }
 
         #endregion
 
@@ -184,6 +233,158 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             {
                 MessageBox.Show($"执行选择产品时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        /// <summary>
+        /// 执行添加物料
+        /// </summary>
+        private void ExecuteAddMaterial()
+        {
+            try
+            {
+                var dialog = new MaterialSelectionDialog();
+                var result = dialog.ShowDialog();
+
+                if (result == true)
+                {
+                    var selectedBomItems = dialog.SelectedBomItems;
+                    
+                    if (selectedBomItems != null && selectedBomItems.Count > 0)
+                    {
+                        foreach (var bomItem in selectedBomItems)
+                        {
+                            // 检查是否已存在相同的物料
+                            var existingItem = MaterialItems.FirstOrDefault(x => x.Id == bomItem.MaterialId);
+                            if (existingItem == null)
+                            {
+                                // 从BomItemModel转换为MaterialSelectionItem用于显示
+                                var materialItem = new MaterialSelectionItem
+                                {
+                                    Id = bomItem.MaterialId,
+                                    MaterialName = "物料名称", // 这里需要从物料ID获取物料信息
+                                    MaterialNumber = "物料编号", // 这里需要从物料ID获取物料信息
+                                    SpecificationModel = "规格型号", // 这里需要从物料ID获取物料信息
+                                    Unit = bomItem.Unit,
+                                    Quantity = bomItem.Quantity,
+                                    LossRate = bomItem.LossRate,
+                                    Remark = bomItem.Remark,
+                                    IsSelected = false
+                                };
+
+                                MaterialItems.Add(materialItem);
+                            }
+                            else
+                            {
+                                // 如果已存在，更新数量
+                                existingItem.Quantity += bomItem.Quantity;
+                            }
+                        }
+
+                        MessageBox.Show($"成功添加 {selectedBomItems.Count} 个物料！", "提示", 
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"添加物料时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 执行移除物料（批量移除选中的）
+        /// </summary>
+        private void ExecuteRemoveMaterial()
+        {
+            try
+            {
+                var selectedItems = MaterialItems.Where(x => x.IsSelected).ToList();
+                
+                if (selectedItems.Count == 0)
+                {
+                    MessageBox.Show("请先选择要移除的物料！", "提示", 
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var result = MessageBox.Show($"确定要移除选中的 {selectedItems.Count} 个物料吗？", "确认移除", 
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    foreach (var item in selectedItems)
+                    {
+                        MaterialItems.Remove(item);
+                    }
+
+                    MessageBox.Show($"成功移除 {selectedItems.Count} 个物料！", "提示", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 是否可以执行移除物料命令
+        /// </summary>
+        private bool CanExecuteRemoveMaterial()
+        {
+            return MaterialItems?.Any(x => x.IsSelected) == true;
+        }
+
+        /// <summary>
+        /// 执行移除单个物料
+        /// </summary>
+        private void ExecuteRemoveSingleMaterial(MaterialSelectionItem? item)
+        {
+            if (item == null) return;
+
+            try
+            {
+                var result = MessageBox.Show($"确定要移除物料 \"{item.MaterialName}\" 吗？", "确认移除", 
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    MaterialItems.Remove(item);
+                    MessageBox.Show("物料移除成功！", "提示", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 获取BOM项列表（用于保存）
+        /// </summary>
+        public System.Collections.Generic.List<BomItemModel> GetBomItems()
+        {
+            var bomItems = new System.Collections.Generic.List<BomItemModel>();
+
+            foreach (var item in MaterialItems)
+            {
+                bomItems.Add(new BomItemModel
+                {
+                    MaterialId = item.Id,
+                    ParentItemId = Guid.Empty.ToString(), // 根据需要设置
+                    Quantity = item.Quantity,
+                    LossRate = item.LossRate,
+                    InOutType = 1,
+                    Unit = item.Unit,
+                    Remark = item.Remark
+                });
+            }
+
+            return bomItems;
         }
 
         #endregion

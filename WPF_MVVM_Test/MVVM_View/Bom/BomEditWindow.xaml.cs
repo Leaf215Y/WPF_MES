@@ -1,11 +1,13 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using WPF_MVVM_Test.MVVM_Model.Bom;
 using WPF_MVVM_Test.MVVM_Model.Bom.Bom;
+using WPF_MVVM_Test.Services.Bom;
 
 namespace WPF_MVVM_Test.MVVM_View.Bom
 {
@@ -149,6 +151,7 @@ namespace WPF_MVVM_Test.MVVM_View.Bom
     public class BomEditViewModel
     {
         private BomItem _editingBomItem;
+        private readonly BomCompositionService _bomCompositionService;
 
         public BomEditViewModel(BomItem bomItem)
         {
@@ -173,8 +176,14 @@ namespace WPF_MVVM_Test.MVVM_View.Bom
                 ItemCount = bomItem.ItemCount
             };
 
-            // 加载BOM组成测试数据
-            BomCompositionItems = BomCompositionItem.GetTestData();
+            // 初始化服务
+            _bomCompositionService = new BomCompositionService();
+
+            // 初始化BOM组成数据
+            BomCompositionItems = new ObservableCollection<BomCompositionItem>();
+
+            // 加载BOM组成数据
+            LoadBomCompositionAsync();
         }
 
         // BOM基础信息属性
@@ -243,6 +252,116 @@ namespace WPF_MVVM_Test.MVVM_View.Bom
         public ObservableCollection<BomCompositionItem> BomCompositionItems { get; set; }
 
         /// <summary>
+        /// 加载BOM组成数据
+        /// </summary>
+        private async void LoadBomCompositionAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"开始加载BOM组成数据，BOM ID: {_editingBomItem.Id}");
+
+                var response = await _bomCompositionService.GetBomTreeAsync(_editingBomItem.Id);
+
+                if (response.IsSuc && response.Data != null)
+                {
+                    System.Diagnostics.Debug.WriteLine($"BOM组成数据加载成功，数据数量: {response.Data.Count}");
+
+                    // 清空现有数据
+                    BomCompositionItems.Clear();
+
+                    // 将树形数据扁平化显示
+                    var flattenedItems = FlattenBomTree(response.Data);
+                    
+                    foreach (var item in flattenedItems)
+                    {
+                        BomCompositionItems.Add(item);
+                    }
+
+                    System.Diagnostics.Debug.WriteLine($"BOM组成数据扁平化完成，总数量: {BomCompositionItems.Count}");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"BOM组成数据加载失败: {response.Msg}，使用测试数据");
+                    
+                    // 如果API失败，使用测试数据
+                    LoadTestData();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"BOM组成数据加载异常: {ex.Message}，使用测试数据");
+                
+                // 异常时使用测试数据
+                LoadTestData();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试数据
+        /// </summary>
+        private void LoadTestData()
+        {
+            var testData = BomCompositionItem.GetTestData();
+            BomCompositionItems.Clear();
+            
+            var flattenedItems = FlattenBomTree(testData.ToList());
+            foreach (var item in flattenedItems)
+            {
+                BomCompositionItems.Add(item);
+            }
+            
+            System.Diagnostics.Debug.WriteLine($"测试数据加载完成，数量: {BomCompositionItems.Count}");
+        }
+
+        /// <summary>
+        /// 将树形结构扁平化
+        /// </summary>
+        /// <param name="items">树形数据</param>
+        /// <param name="level">层级（用于缩进显示）</param>
+        /// <returns></returns>
+        private System.Collections.Generic.List<BomCompositionItem> FlattenBomTree(
+            System.Collections.Generic.List<BomCompositionItem> items, int level = 0)
+        {
+            var result = new System.Collections.Generic.List<BomCompositionItem>();
+
+            foreach (var item in items)
+            {
+                // 根据层级调整产品名称显示（添加缩进）
+                var displayName = item.ProductName;
+                if (level > 0)
+                {
+                    displayName = new string(' ', level * 4) + "└─ " + displayName;
+                }
+
+                // 创建显示项
+                var displayItem = new BomCompositionItem
+                {
+                    Sequence = item.Sequence,
+                    ProductName = displayName,
+                    ProductNumber = item.ProductNumber,
+                    Specification = item.Specification,
+                    Unit = item.Unit,
+                    BomNumber = item.BomNumber,
+                    BomVersion = item.BomVersion,
+                    UsageQuantity = item.UsageQuantity,
+                    UsageRatio = item.UsageRatio,
+                    IsExpandable = item.IsExpandable,
+                    Children = item.Children
+                };
+
+                result.Add(displayItem);
+
+                // 递归处理子项
+                if (item.Children != null && item.Children.Count > 0)
+                {
+                    result.AddRange(FlattenBomTree(item.Children, level + 1));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// 将编辑的数据复制回原对象
         /// </summary>
         public void CopyToOriginal(BomItem target)
@@ -259,6 +378,14 @@ namespace WPF_MVVM_Test.MVVM_View.Bom
             target.ProcessRouteName = _editingBomItem.ProcessRouteName;
             target.ItemCount = _editingBomItem.ItemCount;
             target.LastUpdatedTime = DateTime.Now; // 更新最后修改时间
+        }
+
+        /// <summary>
+        /// 释放资源
+        /// </summary>
+        public void Dispose()
+        {
+            _bomCompositionService?.Dispose();
         }
     }
 }

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace WPF_MVVM_Test.MVVM_Model.Bom
 {
@@ -15,13 +17,16 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         private string _unit = string.Empty;
         private string _bomNumber = string.Empty;
         private string _bomVersion = string.Empty;
-        private decimal _usage;
+        private decimal _usageQuantity;
         private string _usageRatio = string.Empty;
         private bool _isExpanded;
+        private bool _isExpandable;
+        private List<BomCompositionItem> _children = new List<BomCompositionItem>();
 
         /// <summary>
         /// 序号
         /// </summary>
+        [JsonPropertyName("sequence")]
         public int Sequence
         {
             get => _sequence;
@@ -38,6 +43,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 产品名称
         /// </summary>
+        [JsonPropertyName("productName")]
         public string ProductName
         {
             get => _productName;
@@ -54,6 +60,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 产品编号
         /// </summary>
+        [JsonPropertyName("productNumber")]
         public string ProductNumber
         {
             get => _productNumber;
@@ -70,6 +77,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 规格型号
         /// </summary>
+        [JsonPropertyName("specification")]
         public string Specification
         {
             get => _specification;
@@ -86,6 +94,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 单位
         /// </summary>
+        [JsonPropertyName("unit")]
         public string Unit
         {
             get => _unit;
@@ -102,6 +111,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// BOM编号
         /// </summary>
+        [JsonPropertyName("bomNumber")]
         public string BomNumber
         {
             get => _bomNumber;
@@ -111,6 +121,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
                 {
                     _bomNumber = value;
                     OnPropertyChanged(nameof(BomNumber));
+                    OnPropertyChanged(nameof(HasSubBom));
                 }
             }
         }
@@ -118,6 +129,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// BOM版本
         /// </summary>
+        [JsonPropertyName("bomVersion")]
         public string BomVersion
         {
             get => _bomVersion;
@@ -134,15 +146,16 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 使用量
         /// </summary>
-        public decimal Usage
+        [JsonPropertyName("usageQuantity")]
+        public decimal UsageQuantity
         {
-            get => _usage;
+            get => _usageQuantity;
             set
             {
-                if (_usage != value)
+                if (_usageQuantity != value)
                 {
-                    _usage = value;
-                    OnPropertyChanged(nameof(Usage));
+                    _usageQuantity = value;
+                    OnPropertyChanged(nameof(UsageQuantity));
                 }
             }
         }
@@ -150,6 +163,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 使用比例
         /// </summary>
+        [JsonPropertyName("usageRatio")]
         public string UsageRatio
         {
             get => _usageRatio;
@@ -159,6 +173,42 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
                 {
                     _usageRatio = value;
                     OnPropertyChanged(nameof(UsageRatio));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 是否可展开
+        /// </summary>
+        [JsonPropertyName("isExpandable")]
+        public bool IsExpandable
+        {
+            get => _isExpandable;
+            set
+            {
+                if (_isExpandable != value)
+                {
+                    _isExpandable = value;
+                    OnPropertyChanged(nameof(IsExpandable));
+                    OnPropertyChanged(nameof(HasSubBom));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 子项列表
+        /// </summary>
+        [JsonPropertyName("children")]
+        public List<BomCompositionItem> Children
+        {
+            get => _children;
+            set
+            {
+                if (_children != value)
+                {
+                    _children = value ?? new List<BomCompositionItem>();
+                    OnPropertyChanged(nameof(Children));
+                    OnPropertyChanged(nameof(HasSubBom));
                 }
             }
         }
@@ -182,7 +232,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
         /// <summary>
         /// 是否有子BOM
         /// </summary>
-        public bool HasSubBom => !string.IsNullOrEmpty(BomNumber);
+        public bool HasSubBom => IsExpandable || (Children != null && Children.Count > 0);
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -202,91 +252,136 @@ namespace WPF_MVVM_Test.MVVM_Model.Bom
                 new BomCompositionItem
                 {
                     Sequence = 1,
-                    ProductName = "新产品0215",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
+                    ProductName = "原料预处理",
+                    ProductNumber = "PS20241201001",
+                    Specification = "工序",
                     Unit = "个",
-                    BomNumber = "BOM00001",
-                    BomVersion = "1.0",
-                    Usage = 50,
-                    UsageRatio = "20%",
-                    IsExpanded = true
+                    BomNumber = "BOM2025073084901",
+                    BomVersion = "v3.0",
+                    UsageQuantity = 1,
+                    UsageRatio = "100%",
+                    IsExpandable = true,
+                    Children = new List<BomCompositionItem>
+                    {
+                        new BomCompositionItem
+                        {
+                            Sequence = 1,
+                            ProductName = "原料清洗",
+                            ProductNumber = "ZZ20250730001",
+                            Specification = "工序",
+                            Unit = "个",
+                            BomNumber = "BOM20250728154601",
+                            BomVersion = "1.0",
+                            UsageQuantity = 1,
+                            UsageRatio = "100%",
+                            IsExpandable = false,
+                            Children = new List<BomCompositionItem>()
+                        },
+                        new BomCompositionItem
+                        {
+                            Sequence = 2,
+                            ProductName = "主加工",
+                            ProductNumber = "ZZ20250730002",
+                            Specification = "工序",
+                            Unit = "个",
+                            BomNumber = "BOM20250728154601",
+                            BomVersion = "1.0",
+                            UsageQuantity = 1,
+                            UsageRatio = "100%",
+                            IsExpandable = false,
+                            Children = new List<BomCompositionItem>()
+                        },
+                        new BomCompositionItem
+                        {
+                            Sequence = 3,
+                            ProductName = "质量检验",
+                            ProductNumber = "ZZ20250730003",
+                            Specification = "工序",
+                            Unit = "个",
+                            BomNumber = "BOM20250728154601",
+                            BomVersion = "1.0",
+                            UsageQuantity = 1,
+                            UsageRatio = "100%",
+                            IsExpandable = false,
+                            Children = new List<BomCompositionItem>()
+                        }
+                    }
                 },
                 new BomCompositionItem
                 {
                     Sequence = 2,
-                    ProductName = "产品二",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
+                    ProductName = "主加工",
+                    ProductNumber = "PS20241201002",
+                    Specification = "工序",
                     Unit = "个",
-                    BomNumber = "BOM00002",
-                    BomVersion = "1.2",
-                    Usage = 50,
-                    UsageRatio = "20%"
+                    BomNumber = "BOM2025073084901",
+                    BomVersion = "v3.0",
+                    UsageQuantity = 1,
+                    UsageRatio = "100%",
+                    IsExpandable = false,
+                    Children = new List<BomCompositionItem>()
                 },
                 new BomCompositionItem
                 {
                     Sequence = 3,
-                    ProductName = "产品三",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
+                    ProductName = "精加工",
+                    ProductNumber = "PS20241201003",
+                    Specification = "工序",
                     Unit = "个",
-                    BomNumber = "BOM00003",
-                    BomVersion = "1.2",
-                    Usage = 50,
-                    UsageRatio = "20%",
-                    IsExpanded = true
+                    BomNumber = "BOM2025073084901",
+                    BomVersion = "v3.0",
+                    UsageQuantity = 1,
+                    UsageRatio = "100%",
+                    IsExpandable = false,
+                    Children = new List<BomCompositionItem>()
                 },
                 new BomCompositionItem
                 {
                     Sequence = 4,
-                    ProductName = "物料四",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
+                    ProductName = "检验",
+                    ProductNumber = "PS20241201004",
+                    Specification = "工序",
                     Unit = "个",
-                    BomNumber = "",
-                    BomVersion = "",
-                    Usage = 50,
-                    UsageRatio = "20%"
+                    BomNumber = "BOM2025073084901",
+                    BomVersion = "v3.0",
+                    UsageQuantity = 1,
+                    UsageRatio = "100%",
+                    IsExpandable = false,
+                    Children = new List<BomCompositionItem>()
                 },
                 new BomCompositionItem
                 {
                     Sequence = 5,
-                    ProductName = "物料五",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
+                    ProductName = "包装",
+                    ProductNumber = "PS20241201005",
+                    Specification = "工序",
                     Unit = "个",
-                    BomNumber = "",
-                    BomVersion = "",
-                    Usage = 50,
-                    UsageRatio = "20%"
-                },
-                new BomCompositionItem
-                {
-                    Sequence = 7,
-                    ProductName = "产品六",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
-                    Unit = "个",
-                    BomNumber = "BOM00008",
-                    BomVersion = "1.2",
-                    Usage = 50,
-                    UsageRatio = "20%",
-                    IsExpanded = true
-                },
-                new BomCompositionItem
-                {
-                    Sequence = 7,
-                    ProductName = "物料七",
-                    ProductNumber = "WL025",
-                    Specification = "蓝色",
-                    Unit = "个",
-                    BomNumber = "",
-                    BomVersion = "",
-                    Usage = 50,
-                    UsageRatio = "20%"
+                    BomNumber = "BOM2025073084901",
+                    BomVersion = "v3.0",
+                    UsageQuantity = 1,
+                    UsageRatio = "100%",
+                    IsExpandable = false,
+                    Children = new List<BomCompositionItem>()
                 }
             };
         }
+    }
+
+    /// <summary>
+    /// BOM组成API响应模型
+    /// </summary>
+    public class BomCompositionApiResponse
+    {
+        [JsonPropertyName("data")]
+        public List<BomCompositionItem> Data { get; set; } = new List<BomCompositionItem>();
+
+        [JsonPropertyName("isSuc")]
+        public bool IsSuc { get; set; }
+
+        [JsonPropertyName("code")]
+        public int Code { get; set; }
+
+        [JsonPropertyName("msg")]
+        public string Msg { get; set; } = string.Empty;
     }
 }

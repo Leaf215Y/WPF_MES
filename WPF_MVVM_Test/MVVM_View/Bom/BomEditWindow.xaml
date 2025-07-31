@@ -419,7 +419,7 @@
 
                             <!-- 使用量 -->
                             <DataGridTextColumn Header="使用量" 
-                                                Binding="{Binding Usage}" 
+                                                Binding="{Binding UsageQuantity}" 
                                                 Width="80"
                                                 IsReadOnly="True">
                                 <DataGridTextColumn.HeaderStyle>

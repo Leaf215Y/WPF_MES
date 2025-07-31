@@ -9,6 +9,10 @@
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="1000">
 
+    <UserControl.Resources>
+        <local:RowIndexConverter x:Key="RowIndexConverter"/>
+    </UserControl.Resources>
+
     <UserControl.DataContext>
         <vm:BomAddViewModel/>
     </UserControl.DataContext>
@@ -139,21 +143,77 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Margin="5">
-                        <Button Content="添加" Style="{StaticResource MaterialDesignRaisedButton}" Margin="5"/>
-                        <Button Content="移除" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="5"/>
+                        <Button Content="添加" 
+                                Style="{StaticResource MaterialDesignRaisedButton}" 
+                                Command="{Binding AddMaterialCommand}"
+                                Margin="5"/>
+                        <Button Content="移除" 
+                                Style="{StaticResource MaterialDesignOutlinedButton}" 
+                                Command="{Binding RemoveMaterialCommand}"
+                                Margin="5"/>
                     </StackPanel>
-                    <DataGrid Grid.Row="1" Margin="5" AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="1" 
+                              Margin="5" 
+                              AutoGenerateColumns="False" 
+                              CanUserAddRows="False"
+                              ItemsSource="{Binding MaterialItems}"
+                              SelectedItem="{Binding SelectedMaterialItem}">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn/>
-                            <DataGridTextColumn Header="序号" Binding="{Binding Index}"/>
-                            <DataGridTextColumn Header="物料名称" Binding="{Binding MaterialName}"/>
-                            <DataGridTextColumn Header="物料编号" Binding="{Binding MaterialNumber}"/>
-                            <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}"/>
-                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}"/>
-                            <DataGridTemplateColumn Header="操作">
+                            <DataGridCheckBoxColumn Header="" 
+                                                    Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                    Width="50"/>
+                            <DataGridTextColumn Header="序号" Width="60" IsReadOnly="True">
+                                <DataGridTextColumn.Binding>
+                                    <Binding Path="." Converter="{StaticResource RowIndexConverter}"/>
+                                </DataGridTextColumn.Binding>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="物料名称" 
+                                                Binding="{Binding MaterialName}" 
+                                                Width="150" 
+                                                IsReadOnly="True"/>
+                            <DataGridTextColumn Header="物料编号" 
+                                                Binding="{Binding MaterialNumber}" 
+                                                Width="120" 
+                                                IsReadOnly="True"/>
+                            <DataGridTextColumn Header="规格型号" 
+                                                Binding="{Binding SpecificationModel}" 
+                                                Width="120" 
+                                                IsReadOnly="True"/>
+                            <DataGridTextColumn Header="单位" 
+                                                Binding="{Binding Unit}" 
+                                                Width="80" 
+                                                IsReadOnly="True"/>
+                            <DataGridTemplateColumn Header="数量" Width="100">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="移除" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                        <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource MaterialDesignTextBox}"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Center"
+                                                 TextAlignment="Center"
+                                                 Margin="5"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="损耗率(%)" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding LossRate, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource MaterialDesignTextBox}"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Center"
+                                                 TextAlignment="Center"
+                                                 Margin="5"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="操作" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="移除" 
+                                                Style="{StaticResource MaterialDesignFlatButton}"
+                                                Command="{Binding DataContext.RemoveSingleMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
