@@ -270,12 +270,12 @@ namespace WPF_MVVM_Test.Services.Plan
         /// 分解生产计划
         /// </summary>
         /// <param name="planId">生产计划ID</param>
-        /// <returns>是否分解成功</returns>
+        /// <returns>分解是否成功</returns>
         public async Task<bool> DecomposeProductPlanAsync(Guid planId)
         {
             try
             {
-                var decomposeUrl = $"{BASE_URL}/DecomposeProductionPlan/{planId}";
+                var decomposeUrl = $"http://localhost:64922/api/BomDecomposition/decompose/{planId}";
                 System.Diagnostics.Debug.WriteLine($"🌐 分解生产计划请求URL: {decomposeUrl}");
 
                 // 使用POST请求进行分解操作

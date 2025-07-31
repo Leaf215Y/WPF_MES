@@ -193,9 +193,9 @@
                                                 BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"
                                                 Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Content="删除" Background="#FF4D4F" Foreground="White" 
+                                        <Button Content="分解" Background="#FA8C16" Foreground="White" 
                                                 BorderThickness="0" Padding="6,3" Margin="1" Cursor="Hand" FontSize="10"
-                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                Command="{Binding DataContext.DecomposeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"/>
                                     </StackPanel>
                                 </DataTemplate>
