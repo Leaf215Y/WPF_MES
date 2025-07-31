@@ -571,9 +571,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                         return;
                     }
 
-                    // 确认分解操作 - 使用图片中的提示内容
-                    var result = MessageBox.Show($"确定分解当前计划吗？\n系统根据所选成品的BOM,分解为多个工单。", 
-                        "提示", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    // 确认分解操作
+                    var result = MessageBox.Show($"确定要分解生产计划\"{plan.PlanName}\"吗？\n\n分解后计划状态将变为\"已分解\"，此操作不可撤销。", 
+                        "确认分解", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                     if (result == MessageBoxResult.Yes)
                     {
@@ -585,11 +585,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 
                         if (success)
                         {
-                            // 分解成功，立即更新状态为已分解
-                            plan.Status = 1; // 已分解状态
-                            //plan.StatusText = "已分解";
-                            
-                            // 刷新列表以获取最新数据
+                            // 分解成功，刷新列表
                             await LoadProductPlansAsync();
                             Message = $"✅ 计划\"{plan.PlanName}\"分解成功！";
                         }
@@ -598,7 +594,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
                             Message = $"❌ 计划\"{plan.PlanName}\"分解失败，请重试！";
                         }
                     }
-                    // 如果用户点击取消，直接关闭提示，不做任何操作
                 }
                 catch (Exception ex)
                 {
