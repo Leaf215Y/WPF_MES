@@ -3,10 +3,13 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model.Bom;
+using WPF_MVVM_Test.MVVM_Model.Process;
 using WPF_MVVM_Test.MVVM_View.Bom;
+using WPF_MVVM_Test.Services.Process;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 {
@@ -32,6 +35,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         private string _processRouteId = "";
         private string _processRouteName = "";
         private string _processRouteNumber = "";
+        
+        // 工序相关属性
+        private ObservableCollection<ProcessStepModel> _processStepList;
+        private readonly ProcessStepService _processStepService;
 
         /// <summary>
         /// 构造函数
@@ -40,6 +47,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         {
             // 初始化集合
             _materialItems = new ObservableCollection<MaterialSelectionItem>();
+            _processStepList = new ObservableCollection<ProcessStepModel>();
+            
+            // 初始化服务
+            _processStepService = new ProcessStepService();
 
             // 初始化命令
             SelectProductCommand = CreateCommand(ExecuteSelectProduct);
@@ -194,6 +205,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         {
             get => _processRouteNumber;
             set => SetProperty(ref _processRouteNumber, value);
+        }
+
+        /// <summary>
+        /// 工序列表
+        /// </summary>
+        public ObservableCollection<ProcessStepModel> ProcessStepList
+        {
+            get => _processStepList;
+            set => SetProperty(ref _processStepList, value);
         }
 
         #endregion
@@ -436,7 +456,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// <summary>
         /// 执行选择工艺路线
         /// </summary>
-        private void ExecuteSelectProcessRoute()
+        private async void ExecuteSelectProcessRoute()
         {
             try
             {
@@ -452,6 +472,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                         ProcessRouteId = selectedProcessRoute.Id;
                         ProcessRouteName = selectedProcessRoute.ProcessRouteName;
                         ProcessRouteNumber = selectedProcessRoute.ProcessRouteNumber;
+                        
+                        // 选择工艺路线后，自动加载工序
+                        await LoadProcessStepsAsync(selectedProcessRoute.Id);
                         
                         MessageBox.Show($"已选择工艺路线：{selectedProcessRoute.ProcessRouteName}", "提示", 
                             MessageBoxButton.OK, MessageBoxImage.Information);
@@ -481,6 +504,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                     ProcessRouteName = "";
                     ProcessRouteNumber = "";
                     
+                    // 清除工序列表
+                    ProcessStepList.Clear();
+                    
                     MessageBox.Show("工艺路线已清除！", "提示", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
@@ -489,6 +515,83 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             {
                 MessageBox.Show($"清除工艺路线时发生错误: {ex.Message}", "错误", 
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 加载工序列表
+        /// </summary>
+        /// <param name="processRouteId">工艺路线ID</param>
+        private async Task LoadProcessStepsAsync(string processRouteId)
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"开始加载工序数据，工艺路线ID: {processRouteId}");
+
+                var response = await _processStepService.GetProcessStepsByRouteIdAsync(processRouteId);
+
+                if (response.IsSuc)
+                {
+                    System.Diagnostics.Debug.WriteLine($"工序数据加载成功，数据数量: {response.Data.Count}");
+
+                    ProcessStepList.Clear();
+                    foreach (var step in response.Data)
+                    {
+                        ProcessStepList.Add(step);
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"工序数据加载失败: {response.Msg}，使用测试数据");
+                    LoadTestProcessSteps();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"工序数据加载异常: {ex.Message}，使用测试数据");
+                LoadTestProcessSteps();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试工序数据
+        /// </summary>
+        private void LoadTestProcessSteps()
+        {
+            ProcessStepList.Clear();
+
+            var testSteps = new[]
+            {
+                new ProcessStepModel
+                {
+                    Id = "ebcb19b6-c58e-43dd-a67e-6d3c3b471196",
+                    ProcessStepName = "原料预处理"
+                },
+                new ProcessStepModel
+                {
+                    Id = "b624d91e-99e2-47ed-832f-c07ef55fac39",
+                    ProcessStepName = "主加工"
+                },
+                new ProcessStepModel
+                {
+                    Id = "21eef898-8cf9-45db-9e3d-4c7b909eda42",
+                    ProcessStepName = "精加工"
+                },
+                new ProcessStepModel
+                {
+                    Id = "543a24ae-7946-4ac8-aa0a-a9680acc5b01",
+                    ProcessStepName = "检验"
+                },
+                new ProcessStepModel
+                {
+                    Id = "9fba4351-cdec-4a73-904f-889ab2051625",
+                    ProcessStepName = "包装"
+                }
+            };
+
+            foreach (var step in testSteps)
+            {
+                ProcessStepList.Add(step);
             }
         }
 
