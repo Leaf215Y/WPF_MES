@@ -317,6 +317,7 @@
         <Grid Background="White">
                 <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
@@ -404,8 +405,38 @@
                         </Grid>
                 </Border>
 
+                <!-- 批量操作区域 -->
+                <Border Grid.Row="1"
+                        Background="White"
+                        Padding="20,10"
+                        Margin="0,0,0,10"
+                        BorderBrush="#E9ECEF"
+                        BorderThickness="0,0,0,1">
+                        <StackPanel Orientation="Horizontal">
+                                <CheckBox Content="全选"
+                                          IsChecked="{Binding IsAllSelected}"
+                                          Command="{Binding SelectAllCommand}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,20,0"/>
+
+                                <Button Content="批量派工"
+                                        Command="{Binding BatchDispatchCommand}"
+                                        Background="#1890FF"
+                                        Foreground="White"
+                                        Width="100"
+                                        Height="32"
+                                        Margin="0,0,10,0"
+                                        IsEnabled="{Binding HasSelectedTasks}"/>
+
+                                <TextBlock Text="{Binding SelectedTasksCountText}"
+                                           VerticalAlignment="Center"
+                                           Foreground="#666666"
+                                           Margin="10,0,0,0"/>
+                        </StackPanel>
+                </Border>
+
                 <!-- 数据表格 -->
-                <DataGrid Grid.Row="1"
+                <DataGrid Grid.Row="2"
                           ItemsSource="{Binding FilteredTasks}"
                           SelectedItem="{Binding SelectedTask}"
                           AutoGenerateColumns="False"
@@ -424,6 +455,20 @@
                           BorderThickness="1">
 
                         <DataGrid.Columns>
+                                <!-- 选择 -->
+                                <DataGridTemplateColumn Header="选择"
+                                                        Width="60">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"
+                                                                  Command="{Binding DataContext.TaskSelectionChangedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                  CommandParameter="{Binding}"/>
+                                                </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
                                 <!-- 序号 -->
                                 <DataGridTextColumn Header="序号"
                                                     Binding="{Binding Index}"
@@ -568,7 +613,7 @@
                 </DataGrid>
 
                 <!-- 分页控件 -->
-                <Border Grid.Row="2"
+                <Border Grid.Row="3"
                         Background="#F8F9FA"
                         Padding="20,10"
                         BorderBrush="#E9ECEF"

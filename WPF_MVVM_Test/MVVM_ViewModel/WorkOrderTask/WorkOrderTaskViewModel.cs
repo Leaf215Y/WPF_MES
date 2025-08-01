@@ -6,8 +6,10 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Windows;
 using WPF_MVVM_Test.MVVM_Model.WorkOrderTask;
 using WPF_MVVM_Test.MVVM_ViewModel;
+using WPF_MVVM_Test.Services;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
 {
@@ -19,6 +21,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
         #region 私有字段
 
         private readonly WorkOrderTaskService _workOrderTaskService;
+        private readonly SignalRService _signalRService;
         private ObservableCollection<WorkOrderTaskModel> _workOrderTasks;
         private ObservableCollection<WorkOrderTaskModel> _filteredTasks;
         private WorkOrderTaskModel _selectedTask;
@@ -32,6 +35,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
         private int _pageSize;
         private int _totalPages;
         private int _totalCount;
+        private bool _isAllSelected;
 
         #endregion
 
@@ -40,12 +44,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
         public WorkOrderTaskViewModel()
         {
             _workOrderTaskService = new WorkOrderTaskService();
+            _signalRService = new SignalRService("http://localhost:64922/workOrderHub");
             WorkOrderTasks = new ObservableCollection<WorkOrderTaskModel>();
             FilteredTasks = new ObservableCollection<WorkOrderTaskModel>();
 
             // 初始化分页
             CurrentPage = 1;
             PageSize = 10;
+
+            // 初始化SignalR
+            InitializeSignalR();
 
             // 初始化下拉选项
             StatusOptions = new ObservableCollection<string>(_workOrderTaskService.GetStatusOptions());
@@ -57,6 +65,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
 
             // 初始化命令
             InitializeCommands();
+
+
 
             // 加载数据
             _ = LoadDataAsync();
@@ -211,6 +221,50 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
         /// </summary>
         public ObservableCollection<string> StationOptions { get; set; }
 
+        /// <summary>
+        /// 是否全选
+        /// </summary>
+        public bool IsAllSelected
+        {
+            get => _isAllSelected;
+            set
+            {
+                _isAllSelected = value;
+                OnPropertyChanged();
+
+                // 直接更新所有未派工任务的选择状态
+                if (FilteredTasks != null)
+                {
+                    foreach (var task in FilteredTasks.Where(t => t.Status == "未派工"))
+                    {
+                        task.IsSelected = value;
+                    }
+                }
+
+                // 更新相关属性
+                OnPropertyChanged(nameof(HasSelectedTasks));
+                OnPropertyChanged(nameof(SelectedTasksCountText));
+            }
+        }
+
+        /// <summary>
+        /// 是否有选中的任务
+        /// </summary>
+        public bool HasSelectedTasks => FilteredTasks?.Any(t => t.IsSelected && t.Status == "未派工") == true;
+
+        /// <summary>
+        /// 选中任务数量文本
+        /// </summary>
+        public string SelectedTasksCountText
+        {
+            get
+            {
+                var selectedCount = FilteredTasks?.Count(t => t.IsSelected && t.Status == "未派工") ?? 0;
+                var totalUnassigned = FilteredTasks?.Count(t => t.Status == "未派工") ?? 0;
+                return $"已选择 {selectedCount} 个未派工任务，共 {totalUnassigned} 个未派工任务";
+            }
+        }
+
         #endregion
 
         #region 命令
@@ -231,6 +285,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
         public ICommand PreviousPageCommand { get; private set; }
         public ICommand NextPageCommand { get; private set; }
         public ICommand LastPageCommand { get; private set; }
+        public ICommand SelectAllCommand { get; private set; }
+        public ICommand BatchDispatchCommand { get; private set; }
+        public ICommand TaskSelectionChangedCommand { get; private set; }
 
         #endregion
 
@@ -254,6 +311,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
             PreviousPageCommand = new RelayCommand(GoToPreviousPage, () => CurrentPage > 1);
             NextPageCommand = new RelayCommand(GoToNextPage, () => CurrentPage < TotalPages);
             LastPageCommand = new RelayCommand(GoToLastPage, () => CurrentPage < TotalPages);
+            SelectAllCommand = new RelayCommand(ToggleSelectAll);
+            BatchDispatchCommand = new RelayCommand(async () => await BatchDispatchAsync(), () => HasSelectedTasks);
+            TaskSelectionChangedCommand = new RelayCommand<WorkOrderTaskModel>(OnTaskSelectionChanged);
         }
 
         private async Task LoadDataAsync()
@@ -261,31 +321,56 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
             try
             {
                 IsLoading = true;
+                System.Diagnostics.Debug.WriteLine($"开始加载数据 - 页码: {CurrentPage}, 页大小: {PageSize}");
 
                 // 使用新的API方法获取分页数据
                 var (tasks, totalCount) = await _workOrderTaskService.GetWorkOrderTasksAsync(CurrentPage, PageSize);
 
-                WorkOrderTasks.Clear();
-                foreach (var task in tasks)
-                {
-                    WorkOrderTasks.Add(task);
-                }
+                System.Diagnostics.Debug.WriteLine($"API返回数据 - 任务数量: {tasks?.Count ?? 0}, 总数量: {totalCount}");
 
-                // 更新分页信息
-                TotalCount = totalCount;
-                TotalPages = (int)Math.Ceiling((double)TotalCount / PageSize);
-
-                // 直接显示API返回的数据，不再进行本地搜索
-                FilteredTasks.Clear();
-                foreach (var task in tasks)
+                // 在UI线程上更新数据
+                Application.Current?.Dispatcher.Invoke(() =>
                 {
-                    FilteredTasks.Add(task);
-                }
+                    WorkOrderTasks.Clear();
+                    if (tasks != null)
+                    {
+                        foreach (var task in tasks)
+                        {
+                            WorkOrderTasks.Add(task);
+                        }
+                    }
+
+                    // 更新分页信息
+                    TotalCount = totalCount;
+                    TotalPages = totalCount > 0 ? (int)Math.Ceiling((double)TotalCount / PageSize) : 1;
+
+                    // 直接显示API返回的数据，不再进行本地搜索
+                    FilteredTasks.Clear();
+                    if (tasks != null)
+                    {
+                        foreach (var task in tasks)
+                        {
+                            FilteredTasks.Add(task);
+                        }
+                    }
+
+                    // 重置选择状态
+                    ResetSelectionState();
+                });
+
+                System.Diagnostics.Debug.WriteLine($"数据加载完成 - 显示任务数量: {FilteredTasks.Count}");
             }
             catch (Exception ex)
             {
-                // 这里应该添加错误处理和日志记录
                 System.Diagnostics.Debug.WriteLine($"加载数据失败: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"异常详情: {ex}");
+
+                // 在UI线程上显示错误信息
+                Application.Current?.Dispatcher.Invoke(() =>
+                {
+                    MessageBox.Show($"加载数据失败: {ex.Message}\n\n请检查网络连接和后端服务是否正常运行。",
+                        "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                });
             }
             finally
             {
@@ -340,6 +425,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
                 {
                     FilteredTasks.Add(task);
                 }
+
+                // 重置选择状态
+                ResetSelectionState();
 
                 // 更新分页信息（基于过滤后的结果）
                 TotalCount = resultTasks.Count;
@@ -571,6 +659,109 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
 
         #endregion
 
+        #region 批量派工相关方法
+
+        /// <summary>
+        /// 更新所有任务的选中状态
+        /// </summary>
+        private void UpdateAllTasksSelection(bool isSelected)
+        {
+            if (FilteredTasks == null) return;
+
+            foreach (var task in FilteredTasks.Where(t => t.Status == "未派工"))
+            {
+                task.IsSelected = isSelected;
+            }
+        }
+
+        /// <summary>
+        /// 切换全选状态
+        /// </summary>
+        private void ToggleSelectAll()
+        {
+            IsAllSelected = !IsAllSelected;
+        }
+
+        /// <summary>
+        /// 批量派工
+        /// </summary>
+        private async Task BatchDispatchAsync()
+        {
+            // 获取选中的未派工任务
+            var selectedTasks = FilteredTasks?.Where(t => t.IsSelected && t.Status == "未派工").ToList();
+
+            if (selectedTasks == null || selectedTasks.Count == 0)
+            {
+                System.Windows.MessageBox.Show("请选择要派工的任务！", "提示",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                return;
+            }
+
+            // 显示派工对话框
+            var dialog = new WPF_MVVM_Test.MVVM_View.WorkOrderTask.DispatchDialog(selectedTasks);
+            if (dialog.ShowDialog() == true)
+            {
+                // 派工成功后，更新任务状态并刷新界面
+                foreach (var task in selectedTasks)
+                {
+                    task.Status = "已派工";
+                    task.IsSelected = false;
+                }
+
+                // 刷新界面
+                OnPropertyChanged(nameof(FilteredTasks));
+                OnPropertyChanged(nameof(HasSelectedTasks));
+                OnPropertyChanged(nameof(SelectedTasksCountText));
+                OnPropertyChanged(nameof(IsAllSelected));
+
+                System.Windows.MessageBox.Show($"成功派工 {selectedTasks.Count} 个任务！", "成功",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+        }
+
+        /// <summary>
+        /// 任务选择状态改变时的处理
+        /// </summary>
+        public void OnTaskSelectionChanged(WorkOrderTaskModel task)
+        {
+            // 更新相关属性
+            OnPropertyChanged(nameof(HasSelectedTasks));
+            OnPropertyChanged(nameof(SelectedTasksCountText));
+
+            // 检查是否所有未派工任务都被选中
+            var unassignedTasks = FilteredTasks?.Where(t => t.Status == "未派工").ToList();
+            if (unassignedTasks != null && unassignedTasks.Any())
+            {
+                _isAllSelected = unassignedTasks.All(t => t.IsSelected);
+                OnPropertyChanged(nameof(IsAllSelected));
+            }
+        }
+
+        /// <summary>
+        /// 重置选择状态
+        /// </summary>
+        private void ResetSelectionState()
+        {
+            // 清除所有任务的选择状态
+            if (FilteredTasks != null)
+            {
+                foreach (var task in FilteredTasks)
+                {
+                    task.IsSelected = false;
+                }
+            }
+
+            // 重置全选状态
+            _isAllSelected = false;
+            OnPropertyChanged(nameof(IsAllSelected));
+            OnPropertyChanged(nameof(HasSelectedTasks));
+            OnPropertyChanged(nameof(SelectedTasksCountText));
+        }
+
+
+
+        #endregion
+
         #region INotifyPropertyChanged实现
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -586,6 +777,68 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
             field = value;
             OnPropertyChanged(propertyName);
             return true;
+        }
+
+        #endregion
+
+        #region SignalR相关方法
+
+        /// <summary>
+        /// 初始化SignalR连接
+        /// </summary>
+        private async void InitializeSignalR()
+        {
+            try
+            {
+                _signalRService.NotificationReceived += OnWorkOrderUpdatedFromSignalR;
+                var connected = await _signalRService.ConnectAsync();
+                if (!connected)
+                {
+                    System.Diagnostics.Debug.WriteLine("SignalR连接失败，将使用轮询模式");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"初始化SignalR时出错: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 处理SignalR工单更新消息
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="message"></param>
+        private void OnWorkOrderUpdatedFromSignalR(object sender, string message)
+        {
+            try
+            {
+                // 在UI线程上执行
+                Application.Current?.Dispatcher.Invoke(async () =>
+                {
+                    System.Diagnostics.Debug.WriteLine($"收到SignalR消息: {message}");
+                    // 刷新数据
+                    await LoadDataAsync();
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"处理SignalR消息时出错: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 释放资源
+        /// </summary>
+        public void Dispose()
+        {
+            try
+            {
+                _signalRService?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"释放SignalR资源时出错: {ex.Message}");
+            }
         }
 
         #endregion

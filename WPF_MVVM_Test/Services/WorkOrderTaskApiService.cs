@@ -16,12 +16,14 @@ namespace WPF_MVVM_Test.Services
     {
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
-        private const string BASE_URL = "http://localhost:64922/api/WorkOrderTask";
+        private const string API_PATH = "api/WorkOrderTask";
 
         public WorkOrderTaskApiService()
         {
             _httpClient = new HttpClient();
+            _httpClient.BaseAddress = new Uri("http://localhost:64922/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+            _httpClient.Timeout = TimeSpan.FromSeconds(30);
 
             _jsonOptions = new JsonSerializerOptions
             {
@@ -39,7 +41,7 @@ namespace WPF_MVVM_Test.Services
         {
             try
             {
-                var url = $"{BASE_URL}/debug/simple-page?pageIndex={pageIndex}&pageSize={pageSize}";
+                var url = $"{API_PATH}/debug/simple-page?pageIndex={pageIndex}&pageSize={pageSize}";
                 var response = await _httpClient.GetAsync(url);
 
                 if (response.IsSuccessStatusCode)
@@ -80,7 +82,7 @@ namespace WPF_MVVM_Test.Services
         {
             try
             {
-                var url = $"{BASE_URL}/batch-work-report";
+                var url = $"{API_PATH}/batch-work-report";
                 var jsonContent = JsonSerializer.Serialize(request, _jsonOptions);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
@@ -124,7 +126,7 @@ namespace WPF_MVVM_Test.Services
         {
             try
             {
-                var url = $"{BASE_URL}/batch-work-report";
+                var url = $"{API_PATH}/batch-work-report";
                 var jsonContent = JsonSerializer.Serialize(requests, _jsonOptions);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
@@ -220,6 +222,112 @@ namespace WPF_MVVM_Test.Services
                 "不合格" => "已暂停",
                 _ => "进行中"
             };
+        }
+
+        /// <summary>
+        /// 单个派工
+        /// </summary>
+        /// <param name="taskId">任务ID</param>
+        /// <param name="teamName">班组名称</param>
+        /// <param name="supervisor">负责人</param>
+        /// <param name="qualityDepartment">质量部门</param>
+        /// <param name="qualityPersonnel">质量人员</param>
+        /// <param name="otherMembers">其他成员</param>
+        /// <param name="notes">备注</param>
+        /// <returns></returns>
+        public async Task<bool> DispatchAsync(string taskId, string teamName, string supervisor,
+            string qualityDepartment, string qualityPersonnel, string otherMembers, string notes)
+        {
+            try
+            {
+                // 构建请求体 - 发送数组格式，单个任务ID
+                var requestBody = new[]
+                {
+                    new
+                    {
+                        workOrderTaskEntityId = taskId,
+                        teamName = teamName,
+                        teamPrincipal = supervisor,
+                        otherMembers = otherMembers,
+                        qualityTestingDept = qualityDepartment,
+                        qualityTestingPeople = qualityPersonnel,
+                        remark = notes
+                    }
+                };
+
+                var json = JsonSerializer.Serialize(requestBody);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync("api/WorkOrderTask/batch-dispatch", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var result = JsonSerializer.Deserialize<ApiResponse<object>>(responseContent, _jsonOptions);
+                    return result?.IsSuc == true;
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // 记录日志
+                Console.WriteLine($"派工失败: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 批量派工
+        /// </summary>
+        /// <param name="taskIds">任务ID数组</param>
+        /// <param name="teamName">班组名称</param>
+        /// <param name="supervisor">负责人</param>
+        /// <param name="qualityDepartment">质量部门</param>
+        /// <param name="qualityPersonnel">质量人员</param>
+        /// <param name="otherMembers">其他成员</param>
+        /// <param name="notes">备注</param>
+        /// <returns></returns>
+        public async Task<bool> BatchDispatchAsync(string[] taskIds, string teamName, string supervisor,
+            string qualityDepartment, string qualityPersonnel, string otherMembers, string notes)
+        {
+            try
+            {
+                // 构建请求体 - 发送数组格式，多个任务ID用逗号分隔在单个对象中
+                var requestBody = new[]
+                {
+                    new
+                    {
+                        workOrderTaskEntityId = string.Join(",", taskIds), // 多个ID用逗号分隔
+                        teamName = teamName,
+                        teamPrincipal = supervisor,
+                        otherMembers = otherMembers,
+                        qualityTestingDept = qualityDepartment,
+                        qualityTestingPeople = qualityPersonnel,
+                        remark = notes
+                    }
+                };
+
+                var json = JsonSerializer.Serialize(requestBody);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync("api/WorkOrderTask/batch-dispatch", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var result = JsonSerializer.Deserialize<ApiResponse<object>>(responseContent, _jsonOptions);
+                    return result?.IsSuc == true;
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // 记录日志
+                Console.WriteLine($"批量派工失败: {ex.Message}");
+                return false;
+            }
         }
 
         public void Dispose()
