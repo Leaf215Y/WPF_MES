@@ -6,16 +6,17 @@
         xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.Productplan"
-        xmlns:dialog="clr-namespace:WPF_MVVM_Test.MVVM_View.Dialog"
+        xmlns:converters="clr-namespace:WPF_MVVM_Test.MVVM_View.Converters"
         mc:Ignorable="d">
-    
+
+
 
     
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         
         <!-- 编辑模式到保存按钮文本转换器 -->
-        <dialog:EditModeToSaveTextConverter x:Key="EditModeToSaveTextConverter"/>
+        <converters:EditModeToSaveTextConverter x:Key="EditModeToSaveTextConverter"/>
         
         <!-- 必填字段标记样式 -->
         <Style x:Key="RequiredStyle" TargetType="{x:Type TextBlock}">
@@ -481,6 +482,13 @@
         </Border>
     </Grid>
 </UserControl>
+
+
+
+
+
+
+
 
 
 

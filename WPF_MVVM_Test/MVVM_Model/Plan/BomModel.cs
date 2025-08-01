@@ -41,7 +41,7 @@ namespace WPF_MVVM_Test.MVVM_Model.Plan
         public string Unit { get; set; } = string.Empty;
     }
 
-    /// <summary>
+     /// <summary>
     /// BOM树节点模型（用于树形结构展示）
     /// </summary>
     public class BomTreeNode

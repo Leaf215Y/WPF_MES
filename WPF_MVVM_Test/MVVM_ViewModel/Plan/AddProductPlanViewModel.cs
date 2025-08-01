@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
-using WPF_MVVM_Test.MVVM_Model;
-using WPF_MVVM_Test.MVVM_Model.Plan;
-using System.Linq; // Added for FirstOrDefault
+using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using WPF_MVVM_Test.MVVM_Model.Plan;
+using System.Windows.Input;
 using Newtonsoft.Json;
+using WPF_MVVM_Test.MVVM_Model;
+using WPF_MVVM_Test.MVVM_Model.Plan;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
 {

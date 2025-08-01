@@ -161,6 +161,29 @@ namespace WPF_MVVM_Test.MVVM_Services
             }
         }
 
+        /// <summary>
+        /// 排产生产工单
+        /// </summary>
+        /// <param name="request">排产请求</param>
+        /// <returns></returns>
+        public async Task<ApiResponse<object>> ScheduleProductionAsync(object request)
+        {
+            try
+            {
+                var response = await _httpService.PostAsync<object>("api/ProductionOrder/ScheduleProduction", request);
+                return response;
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse<object>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"排产生产工单失败: {ex.Message}"
+                };
+            }
+        }
+
         public void Dispose()
         {
             _httpService?.Dispose();

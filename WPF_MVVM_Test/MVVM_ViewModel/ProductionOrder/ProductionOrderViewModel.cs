@@ -408,8 +408,82 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             if (order == null) return;
 
-            MessageBox.Show($"正在为工单 {order.OrderNumber} 进行排产操作...", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-            // 这里可以打开排产窗口或执行排产逻辑
+            try
+            {
+                // 确认对话框
+                var confirmResult = MessageBox.Show($"确定要为工单 {order.OrderNumber} 进行排产吗？", "排产确认",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (confirmResult != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+
+                // 创建ViewModel
+                ScheduleProductionDialogViewModel scheduleViewModel = null;
+                try
+                {
+                    scheduleViewModel = new ScheduleProductionDialogViewModel(order);
+                }
+                catch (Exception vmEx)
+                {
+                    MessageBox.Show($"创建排产对话框失败：{vmEx.Message}", "错误",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // 创建对话框
+                WPF_MVVM_Test.MVVM_View.ProductionOrder.ScheduleProductionDialog dialog = null;
+                try
+                {
+                    dialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.ScheduleProductionDialog(scheduleViewModel);
+                }
+                catch (Exception dialogEx)
+                {
+                    MessageBox.Show($"创建排产对话框失败：{dialogEx.Message}", "错误",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // 设置父窗口
+                try
+                {
+                    if (System.Windows.Application.Current.MainWindow != null)
+                    {
+                        dialog.Owner = System.Windows.Application.Current.MainWindow;
+                    }
+                }
+                catch (Exception)
+                {
+                    // 设置父窗口失败不是致命错误，继续执行
+                }
+
+                // 显示对话框
+                try
+                {
+                    var result = dialog.ShowDialog();
+
+                    // 如果排产成功，刷新数据
+                    if (result == true && scheduleViewModel.DialogResult)
+                    {
+                        await LoadProductionOrdersAsync();
+                        MessageBox.Show($"工单 {order.OrderNumber} 排产成功！", "成功",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                catch (Exception showEx)
+                {
+                    MessageBox.Show($"显示排产对话框失败：{showEx.Message}", "错误",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"💥 排产操作异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"💥 堆栈跟踪: {ex.StackTrace}");
+                MessageBox.Show($"打开排产对话框失败：{ex.Message}\n\n详细信息：{ex.StackTrace}", "错误",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private async Task ViewProduction(ProductionOrderModel order)
@@ -422,21 +496,13 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 
         #endregion
 
-        #region 属性变更通知
-
-        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        protected override void Dispose(bool disposing)
         {
-            if (Equals(field, value)) return false;
-            field = value;
-            OnPropertyChanged(propertyName);
-            return true;
-        }
-
-        #endregion
-
-        public void Dispose()
-    {
-            _productionOrderService?.Dispose();
+            if (disposing)
+            {
+                _productionOrderService?.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 } 
