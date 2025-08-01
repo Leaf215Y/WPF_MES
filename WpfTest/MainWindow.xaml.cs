@@ -25,7 +25,7 @@ namespace WpfTest
             set
             {
                 _username = value;
-                // 通知界面：这个属性变了，请更新显示！
+                // 通知界面：这个属性变了,请更新显示！
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Username"));
             }
         }
