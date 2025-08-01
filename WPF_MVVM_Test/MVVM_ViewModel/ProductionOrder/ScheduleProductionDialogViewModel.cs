@@ -13,8 +13,9 @@ using WPF_MVVM_Test.MVVM_ViewModel;
 using ProductionOrderService = WPF_MVVM_Test.Services.ProductionOrder.ProductionOrderService;
 using System.Windows; // Added for MessageBox
 using System.Collections.Generic; // Added for Dictionary
-using WPF_MVVM_Test.MVVM_Model.WorkOrder; // Added for WorkOrderTaskRequest
-using WPF_MVVM_Test.MVVM_Model.Batch; // Added for BatchAddWorkOrderTasksRequest
+using WorkOrderTaskRequest = WPF_MVVM_Test.MVVM_Model.Process.WorkOrderTaskRequest;
+using BatchAddWorkOrderTasksRequest = WPF_MVVM_Test.MVVM_Model.Process.BatchAddWorkOrderTasksRequest;
+using BatchAddWorkOrderTasksDtoRequest = WPF_MVVM_Test.MVVM_Model.Process.BatchAddWorkOrderTasksDtoRequest;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 {
@@ -200,6 +201,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         public ICommand DeleteTaskCommand { get; private set; } = null!;
         public ICommand TestApiCommand { get; private set; } = null!; // 添加测试命令
         public ICommand DirectTestApiCommand { get; private set; } = null!; // 添加直接测试命令
+        public ICommand ShowTaskStatisticsCommand { get; private set; } = null!; // 添加任务统计命令
+        public ICommand CheckDataFieldsCommand { get; private set; } = null!; // 添加数据字段检查命令
+        public ICommand CheckTaskDictionaryCommand { get; private set; } = null!; // 添加任务字典检查命令
+        public ICommand PreviewDataCommand { get; private set; } = null!; // 添加数据预览命令
 
         private void InitializeCommands()
         {
@@ -211,6 +216,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             DeleteTaskCommand = new RelayCommand<ProcessTaskModel>(DeleteTask);
             TestApiCommand = new RelayCommand(TestApiCall); // 初始化测试命令
             DirectTestApiCommand = new RelayCommand(DirectTestApiCall); // 初始化直接测试命令
+            ShowTaskStatisticsCommand = new RelayCommand(ShowTaskDataStatistics); // 初始化任务统计命令
+            CheckDataFieldsCommand = new RelayCommand(CheckDataFields); // 初始化数据字段检查命令
+            CheckTaskDictionaryCommand = new RelayCommand(CheckTaskDictionary); // 初始化任务字典检查命令
+            PreviewDataCommand = new RelayCommand(PreviewData); // 初始化数据预览命令
         }
 
         private void SelectProcessStep(ProcessStepModel? processStep)
@@ -270,11 +279,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 // 收集所有工序的任务数据
                 var allTasks = new List<WorkOrderTaskRequest>();
                 
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始收集任务数据");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序数量: {ProcessSteps.Count}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单ID: {_originalOrder.Id}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工艺路线编号: {ProcessRouteNumber}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工艺路线名称: {ProcessRouteName}");
+                
                 foreach (var processStep in ProcessSteps)
                 {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 处理工序: {processStep.ProcessStepName} (ID: {processStep.Id})");
+                    
                     if (_tasksByProcessStep.ContainsKey(processStep.Id))
                     {
                         var tasks = _tasksByProcessStep[processStep.Id];
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序 {processStep.ProcessStepName} 的任务数量: {tasks.Count}");
+                        
                         foreach (var task in tasks)
                         {
                             // 确保时间字段有有效值
@@ -287,32 +306,115 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                                 planEndTime = planStartTime.AddHours(1);
                             }
 
+                            // 验证GUID字段
+                            var processRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : Guid.NewGuid();
+                            var processStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : Guid.NewGuid();
+
+                            // 计算计划时长（小时）
+                            var planDuration = (decimal)(planEndTime - planStartTime).TotalHours;
+                            if (planDuration <= 0)
+                            {
+                                planDuration = 1.0m; // 默认1小时
+                            }
+
                             var workOrderTask = new WorkOrderTaskRequest
                             {
                                 SequenceNumber = task.SequenceNo,
-                                TaskNumber = task.TaskId,
-                                TaskName = task.TaskName,
+                                TaskNumber = string.IsNullOrEmpty(task.TaskId) ? $"TASK_{processStep.Id}_{DateTime.Now:yyyyMMddHHmmss}" : task.TaskId,
+                                TaskName = string.IsNullOrEmpty(task.TaskName) ? $"{processStep.ProcessStepName}任务" : task.TaskName,
                                 ProductionOrderId = _originalOrder.Id,
-                                StationName = task.StationName,
-                                ProcessCode = processStep.ProcessStepName, // 使用工序名称作为工序代码
+                                StationName = string.IsNullOrEmpty(task.StationName) ? "默认工位" : task.StationName,
+                                ProcessCode = processStep.ProcessStepName,
                                 ProcessName = processStep.ProcessStepName,
-                                ProcessFlow = ProcessRouteName,
-                                ProcessType = task.ProcessType,
-                                TaskColor = task.TaskColor,
-                                PlanQuantity = task.PlannedQuantity > 0 ? task.PlannedQuantity : PlanQuantity, // 使用任务数量或计划数量
+                                ProcessFlow = string.IsNullOrEmpty(ProcessRouteName) ? "默认工艺流程" : ProcessRouteName,
+                                ProcessType = string.IsNullOrEmpty(task.ProcessType) ? "默认类型" : task.ProcessType,
+                                TaskColor = string.IsNullOrEmpty(task.TaskColor) ? "#1890FF" : task.TaskColor,
+                                PlanQuantity = task.PlannedQuantity > 0 ? task.PlannedQuantity : PlanQuantity,
                                 PlanStartTime = planStartTime,
                                 PlanEndTime = planEndTime,
-                                PlanDuration = task.PlanDuration > 0 ? task.PlanDuration : (decimal)(planEndTime - planStartTime).TotalHours,
+                                PlanDuration = planDuration,
                                 Status = string.IsNullOrEmpty(task.Status) ? "待开工" : task.Status,
-                                ProcessRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : null, // 尝试解析GUID
-                                ProcessStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : null, // 尝试解析GUID
-                                Priority = task.Priority > 0 ? task.Priority : 4, // 默认优先级为4
+                                ProcessRouteId = processRouteId,
+                                ProcessStepId = processStepId,
+                                Priority = task.Priority > 0 ? task.Priority : 4,
                                 Remarks = string.IsNullOrEmpty(task.Remarks) ? Remark : task.Remarks
                             };
                             
+                            // 验证任务数据
+                            if (!ValidateTaskData(workOrderTask))
+                            {
+                                System.Windows.MessageBox.Show($"任务数据验证失败: {workOrderTask.TaskName}", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                                return;
+                            }
+                            
                             allTasks.Add(workOrderTask);
+                            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 添加任务: {workOrderTask.TaskName} (编号: {workOrderTask.TaskNumber})");
                         }
                     }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序 {processStep.ProcessStepName} 没有任务数据");
+                    }
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 总任务数量: {allTasks.Count}");
+
+                if (allTasks.Count == 0)
+                {
+                    // 如果没有任务数据，创建默认任务
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 没有任务数据，创建默认任务");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序数量: {ProcessSteps.Count}");
+                    
+                    foreach (var processStep in ProcessSteps)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 为工序 {processStep.ProcessStepName} (ID: {processStep.Id}) 创建默认任务");
+                        
+                        var processRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : Guid.NewGuid();
+                        var processStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : Guid.NewGuid();
+                        
+                        // 计算计划时长（小时）
+                        var planDuration = (decimal)(PlanEndTime - PlanStartTime).TotalHours;
+                        if (planDuration <= 0)
+                        {
+                            planDuration = 1.0m; // 默认1小时
+                        }
+                        
+                        var defaultTask = new WorkOrderTaskRequest
+                        {
+                            SequenceNumber = allTasks.Count + 1,
+                            TaskNumber = $"TASK_{processStep.Id}_{DateTime.Now:yyyyMMddHHmmss}",
+                            TaskName = $"{processStep.ProcessStepName}任务",
+                            ProductionOrderId = _originalOrder.Id,
+                            StationName = "默认工位",
+                            ProcessCode = processStep.ProcessStepName,
+                            ProcessName = processStep.ProcessStepName,
+                            ProcessFlow = string.IsNullOrEmpty(ProcessRouteName) ? "默认工艺流程" : ProcessRouteName,
+                            ProcessType = "默认类型",
+                            TaskColor = "#1890FF",
+                            PlanQuantity = PlanQuantity,
+                            PlanStartTime = PlanStartTime,
+                            PlanEndTime = PlanEndTime,
+                            PlanDuration = planDuration,
+                            Status = "待开工",
+                            ProcessRouteId = processRouteId,
+                            ProcessStepId = processStepId,
+                            Priority = 4,
+                            Remarks = "系统自动生成的默认任务"
+                        };
+                        
+                        // 验证默认任务数据
+                        if (!ValidateTaskData(defaultTask))
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 默认任务验证失败: {defaultTask.TaskName}");
+                            System.Windows.MessageBox.Show($"默认任务数据验证失败: {defaultTask.TaskName}", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                            return;
+                        }
+                        
+                        allTasks.Add(defaultTask);
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 创建默认任务成功: {defaultTask.TaskName} (编号: {defaultTask.TaskNumber})");
+                    }
+                    
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 默认任务创建完成，总任务数: {allTasks.Count}");
                 }
 
                 if (allTasks.Count == 0)
@@ -321,16 +423,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     return;
                 }
 
+                // 验证所有任务数据
+                foreach (var task in allTasks)
+                {
+                    if (!ValidateTaskData(task))
+                    {
+                        System.Windows.MessageBox.Show($"任务数据验证失败: {task.TaskName}", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                        return;
+                    }
+                }
+
                 // 创建批量添加请求
                 var batchRequest = new BatchAddWorkOrderTasksRequest
                 {
                     Tasks = allTasks
-                };
-
-                // 创建带DTO包装的请求
-                var dtoRequest = new BatchAddWorkOrderTasksDtoRequest
-                {
-                    Dto = batchRequest
                 };
 
                 // 显示确认对话框
@@ -345,8 +451,43 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     return;
                 }
 
-                // 调用批量添加API
-                var response = await _processService.BatchAddWorkOrderTasksAsync(dtoRequest);
+                // 调用批量添加API - 直接使用batchRequest，不使用DTO包装
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 开始API调用 ===");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 发送任务数量: {allTasks.Count}");
+                
+                // 记录每个任务的详细信息
+                for (int i = 0; i < allTasks.Count; i++)
+                {
+                    var task = allTasks[i];
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 任务 {i + 1}:");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   序号: {task.SequenceNumber}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   任务编号: {task.TaskNumber}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   任务名称: {task.TaskName}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   生产工单ID: {task.ProductionOrderId}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工位名称: {task.StationName}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工序代码: {task.ProcessCode}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工序名称: {task.ProcessName}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工艺流程: {task.ProcessFlow}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工序类型: {task.ProcessType}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   任务颜色: {task.TaskColor}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   计划数量: {task.PlanQuantity}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   计划开始时间: {task.PlanStartTime}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   计划结束时间: {task.PlanEndTime}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   计划时长: {task.PlanDuration}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   状态: {task.Status}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工艺路线ID: {task.ProcessRouteId}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   工序步骤ID: {task.ProcessStepId}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   优先级: {task.Priority}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   备注: {task.Remarks}");
+                }
+                
+                var response = await _processService.BatchAddWorkOrderTasksAsync(batchRequest);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] API响应:");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   IsSuc: {response.IsSuc}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Code: {response.Code}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Msg: {response.Msg}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === API调用结束 ===");
 
                 if (response.IsSuc)
                 {
@@ -379,36 +520,30 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 // 创建测试数据，完全匹配curl命令中的数据结构
                 var testTask = new WorkOrderTaskRequest
                 {
-                    SequenceNumber = 0,
-                    TaskNumber = "string",
-                    TaskName = "string",
+                    SequenceNumber = 1,
+                    TaskNumber = "TEST_TASK_001",
+                    TaskName = "测试任务",
                     ProductionOrderId = _originalOrder.Id,
-                    StationName = "string",
-                    ProcessCode = "string",
-                    ProcessName = "string",
-                    ProcessFlow = "string",
-                    ProcessType = "string",
-                    TaskColor = "string",
-                    PlanQuantity = 0.01m,
-                    PlanStartTime = DateTime.Parse("2025-08-01T13:27:50.587Z"),
-                    PlanEndTime = DateTime.Parse("2025-08-01T13:27:50.587Z"),
-                    PlanDuration = 0.01m,
-                    Status = "string",
+                    StationName = "测试工位",
+                    ProcessCode = "TEST_PROCESS",
+                    ProcessName = "测试工序",
+                    ProcessFlow = "测试工艺流程",
+                    ProcessType = "测试类型",
+                    TaskColor = "#1890FF",
+                    PlanQuantity = 100.0m,
+                    PlanStartTime = DateTime.Now,
+                    PlanEndTime = DateTime.Now.AddHours(2),
+                    PlanDuration = 2.0m,
+                    Status = "待开工",
                     ProcessRouteId = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
                     ProcessStepId = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
                     Priority = 4,
-                    Remarks = "string"
+                    Remarks = "测试任务备注"
                 };
 
                 var testBatchRequest = new BatchAddWorkOrderTasksRequest
                 {
                     Tasks = new List<WorkOrderTaskRequest> { testTask }
-                };
-
-                // 创建带DTO包装的测试请求
-                var testDtoRequest = new BatchAddWorkOrderTasksDtoRequest
-                {
-                    Dto = testBatchRequest
                 };
 
                 // 验证JSON序列化格式
@@ -417,15 +552,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
                     WriteIndented = true
                 };
-                var jsonString = System.Text.Json.JsonSerializer.Serialize(testDtoRequest, jsonOptions);
+                var jsonString = System.Text.Json.JsonSerializer.Serialize(testBatchRequest, jsonOptions);
                 
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 测试数据JSON格式:");
                 System.Diagnostics.Debug.WriteLine(jsonString);
 
                 System.Windows.MessageBox.Show("开始测试API调用...", "测试", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
 
-                // 调用API
-                var response = await _processService.BatchAddWorkOrderTasksAsync(testDtoRequest);
+                // 调用API - 直接使用testBatchRequest，不使用DTO包装
+                var response = await _processService.BatchAddWorkOrderTasksAsync(testBatchRequest);
 
                 if (response.IsSuc)
                 {
@@ -453,33 +588,31 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 httpClient.BaseAddress = new Uri("http://localhost:64922/");
                 httpClient.DefaultRequestHeaders.Add("Accept", "text/plain");
 
-                // 创建与curl命令完全一致的JSON数据
+                // 创建与curl命令完全一致的JSON数据 - 不使用dto包装
                 var jsonData = @"{
-  ""dto"": {
-    ""tasks"": [
-      {
-        ""sequenceNumber"": 0,
-        ""taskNumber"": ""string"",
-        ""taskName"": ""string"",
-        ""productionOrderId"": """ + _originalOrder.Id + @""",
-        ""stationName"": ""string"",
-        ""processCode"": ""string"",
-        ""processName"": ""string"",
-        ""processFlow"": ""string"",
-        ""processType"": ""string"",
-        ""taskColor"": ""string"",
-        ""planQuantity"": 0.01,
-        ""planStartTime"": ""2025-08-01T13:27:50.587Z"",
-        ""planEndTime"": ""2025-08-01T13:27:50.587Z"",
-        ""planDuration"": 0.01,
-        ""status"": ""string"",
-        ""processRouteId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
-        ""processStepId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
-        ""priority"": 4,
-        ""remarks"": ""string""
-      }
-    ]
-  }
+  ""tasks"": [
+    {
+      ""sequenceNumber"": 1,
+      ""taskNumber"": ""TEST_TASK_001"",
+      ""taskName"": ""测试任务"",
+      ""productionOrderId"": """ + _originalOrder.Id + @""",
+      ""stationName"": ""测试工位"",
+      ""processCode"": ""TEST_PROCESS"",
+      ""processName"": ""测试工序"",
+      ""processFlow"": ""测试工艺流程"",
+      ""processType"": ""测试类型"",
+      ""taskColor"": ""#1890FF"",
+      ""planQuantity"": 100.0,
+      ""planStartTime"": """ + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ") + @""",
+      ""planEndTime"": """ + DateTime.Now.AddHours(2).ToString("yyyy-MM-ddTHH:mm:ss.fffZ") + @""",
+      ""planDuration"": 2.0,
+      ""status"": ""待开工"",
+      ""processRouteId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+      ""processStepId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+      ""priority"": 4,
+      ""remarks"": ""测试任务备注""
+    }
+  ]
 }";
 
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 直接测试API调用");
@@ -505,6 +638,319 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             {
                 System.Windows.MessageBox.Show($"直接API测试异常: {ex.Message}", "异常", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
+        }
+
+        /// <summary>
+        /// 验证任务数据完整性
+        /// </summary>
+        /// <param name="task">任务数据</param>
+        /// <returns>验证结果</returns>
+        private bool ValidateTaskData(WorkOrderTaskRequest task)
+        {
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 验证任务数据: {task.TaskName}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] TaskNumber: {task.TaskNumber}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] TaskName: {task.TaskName}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProductionOrderId: {task.ProductionOrderId}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] StationName: {task.StationName}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessCode: {task.ProcessCode}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessName: {task.ProcessName}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessFlow: {task.ProcessFlow}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessType: {task.ProcessType}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] TaskColor: {task.TaskColor}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] PlanQuantity: {task.PlanQuantity}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] PlanStartTime: {task.PlanStartTime}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] PlanEndTime: {task.PlanEndTime}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] PlanDuration: {task.PlanDuration}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Status: {task.Status}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessRouteId: {task.ProcessRouteId}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] ProcessStepId: {task.ProcessStepId}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Priority: {task.Priority}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Remarks: {task.Remarks}");
+
+            if (string.IsNullOrEmpty(task.TaskNumber))
+            {
+                System.Windows.MessageBox.Show("任务编号不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.TaskName))
+            {
+                System.Windows.MessageBox.Show("任务名称不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.ProductionOrderId))
+            {
+                System.Windows.MessageBox.Show("生产工单ID不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.StationName))
+            {
+                System.Windows.MessageBox.Show("工位名称不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.ProcessCode))
+            {
+                System.Windows.MessageBox.Show("工序代码不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.ProcessName))
+            {
+                System.Windows.MessageBox.Show("工序名称不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.ProcessFlow))
+            {
+                System.Windows.MessageBox.Show("工艺流程不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.ProcessType))
+            {
+                System.Windows.MessageBox.Show("工序类型不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.TaskColor))
+            {
+                System.Windows.MessageBox.Show("任务颜色不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.PlanQuantity <= 0)
+            {
+                System.Windows.MessageBox.Show("计划数量必须大于0", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.PlanStartTime >= task.PlanEndTime)
+            {
+                System.Windows.MessageBox.Show("计划开始时间必须早于结束时间", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.PlanDuration <= 0)
+            {
+                System.Windows.MessageBox.Show("计划时长必须大于0", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(task.Status))
+            {
+                System.Windows.MessageBox.Show("任务状态不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.ProcessRouteId == null || task.ProcessRouteId == Guid.Empty)
+            {
+                System.Windows.MessageBox.Show("工艺路线ID不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.ProcessStepId == null || task.ProcessStepId == Guid.Empty)
+            {
+                System.Windows.MessageBox.Show("工序步骤ID不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (task.Priority <= 0)
+            {
+                System.Windows.MessageBox.Show("优先级必须大于0", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return false;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 任务数据验证通过: {task.TaskName}");
+            return true;
+        }
+
+        /// <summary>
+        /// 显示任务数据统计信息
+        /// </summary>
+        private void ShowTaskDataStatistics()
+        {
+            var totalTasks = 0;
+            var taskDetails = new List<string>();
+
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 任务数据统计开始 ===");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序总数: {ProcessSteps.Count}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 任务字典键数量: {_tasksByProcessStep.Count}");
+
+            foreach (var processStep in ProcessSteps)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 检查工序: {processStep.ProcessStepName} (ID: {processStep.Id})");
+                
+                if (_tasksByProcessStep.ContainsKey(processStep.Id))
+                {
+                    var tasks = _tasksByProcessStep[processStep.Id];
+                    totalTasks += tasks.Count;
+                    taskDetails.Add($"{processStep.ProcessStepName}: {tasks.Count} 个任务");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序 {processStep.ProcessStepName} 有 {tasks.Count} 个任务");
+                    
+                    // 详细输出每个任务的信息
+                    for (int i = 0; i < tasks.Count; i++)
+                    {
+                        var task = tasks[i];
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   任务 {i + 1}: ID={task.TaskId}, 名称={task.TaskName}, 工位={task.StationName}");
+                    }
+                }
+                else
+                {
+                    taskDetails.Add($"{processStep.ProcessStepName}: 0 个任务");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序 {processStep.ProcessStepName} 没有任务数据");
+                }
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 总任务数: {totalTasks}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 任务数据统计结束 ===");
+
+            var message = $"任务数据统计:\n总任务数: {totalTasks}\n\n详细统计:\n{string.Join("\n", taskDetails)}";
+            System.Windows.MessageBox.Show(message, "任务数据统计", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }
+
+        /// <summary>
+        /// 检查数据字段完整性
+        /// </summary>
+        private void CheckDataFields()
+        {
+            var issues = new List<string>();
+
+            // 检查基础信息
+            if (string.IsNullOrEmpty(_originalOrder.Id))
+                issues.Add("生产工单ID为空");
+            
+            if (string.IsNullOrEmpty(ProcessRouteNumber))
+                issues.Add("工艺路线编号为空");
+            
+            if (string.IsNullOrEmpty(ProcessRouteName))
+                issues.Add("工艺路线名称为空");
+
+            // 检查工序数据
+            if (ProcessSteps.Count == 0)
+                issues.Add("工序列表为空");
+            else
+            {
+                foreach (var step in ProcessSteps)
+                {
+                    if (string.IsNullOrEmpty(step.Id))
+                        issues.Add($"工序 {step.ProcessStepName} 的ID为空");
+                    
+                    if (string.IsNullOrEmpty(step.ProcessStepName))
+                        issues.Add($"工序ID {step.Id} 的名称为空");
+                }
+            }
+
+            // 检查任务数据
+            var totalTasks = 0;
+            foreach (var processStep in ProcessSteps)
+            {
+                if (_tasksByProcessStep.ContainsKey(processStep.Id))
+                {
+                    var tasks = _tasksByProcessStep[processStep.Id];
+                    totalTasks += tasks.Count;
+                    
+                    foreach (var task in tasks)
+                    {
+                        if (string.IsNullOrEmpty(task.TaskId))
+                            issues.Add($"工序 {processStep.ProcessStepName} 的任务编号为空");
+                        
+                        if (string.IsNullOrEmpty(task.TaskName))
+                            issues.Add($"工序 {processStep.ProcessStepName} 的任务名称为空");
+                        
+                        if (string.IsNullOrEmpty(task.StationName))
+                            issues.Add($"工序 {processStep.ProcessStepName} 的工位名称为空");
+                        
+                        if (task.PlannedQuantity <= 0)
+                            issues.Add($"工序 {processStep.ProcessStepName} 的计划数量无效");
+                    }
+                }
+                else
+                {
+                    issues.Add($"工序 {processStep.ProcessStepName} 没有任务数据");
+                }
+            }
+
+            // 显示检查结果
+            var message = "数据字段检查结果:\n\n";
+            if (issues.Count == 0)
+            {
+                message += "✅ 所有数据字段都正常\n";
+                message += $"总任务数: {totalTasks}";
+            }
+            else
+            {
+                message += "❌ 发现以下问题:\n";
+                foreach (var issue in issues)
+                {
+                    message += $"• {issue}\n";
+                }
+                message += $"\n总任务数: {totalTasks}";
+            }
+
+            System.Windows.MessageBox.Show(message, "数据字段检查", System.Windows.MessageBoxButton.OK, 
+                issues.Count == 0 ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning);
+        }
+
+        /// <summary>
+        /// 检查任务字典状态
+        /// </summary>
+        private void CheckTaskDictionary()
+        {
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 任务字典状态检查开始 ===");
+            
+            var message = "任务字典状态检查:\n\n";
+            
+            // 检查字典基本信息
+            message += $"字典键数量: {_tasksByProcessStep.Count}\n";
+            message += $"工序总数: {ProcessSteps.Count}\n\n";
+            
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 字典键数量: {_tasksByProcessStep.Count}");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序总数: {ProcessSteps.Count}");
+            
+            // 检查每个工序的任务状态
+            foreach (var processStep in ProcessSteps)
+            {
+                var hasTasks = _tasksByProcessStep.ContainsKey(processStep.Id);
+                var taskCount = hasTasks ? _tasksByProcessStep[processStep.Id].Count : 0;
+                
+                message += $"工序: {processStep.ProcessStepName} (ID: {processStep.Id})\n";
+                message += $"  字典中有数据: {(hasTasks ? "是" : "否")}\n";
+                message += $"  任务数量: {taskCount}\n";
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工序: {processStep.ProcessStepName} (ID: {processStep.Id})");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   字典中有数据: {(hasTasks ? "是" : "否")}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   任务数量: {taskCount}");
+                
+                if (hasTasks && taskCount > 0)
+                {
+                    var tasks = _tasksByProcessStep[processStep.Id];
+                    for (int i = 0; i < tasks.Count; i++)
+                    {
+                        var task = tasks[i];
+                        message += $"    任务 {i + 1}: {task.TaskName} (ID: {task.TaskId})\n";
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]     任务 {i + 1}: {task.TaskName} (ID: {task.TaskId})");
+                    }
+                }
+                message += "\n";
+            }
+            
+            // 检查当前选中的工序
+            if (SelectedProcessStep != null)
+            {
+                message += $"当前选中工序: {SelectedProcessStep.ProcessStepName} (ID: {SelectedProcessStep.Id})\n";
+                var currentTaskCount = Tasks.Count;
+                message += $"当前显示任务数量: {currentTaskCount}\n";
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 当前选中工序: {SelectedProcessStep.ProcessStepName} (ID: {SelectedProcessStep.Id})");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 当前显示任务数量: {currentTaskCount}");
+            }
+            
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 任务字典状态检查结束 ===");
+            
+            System.Windows.MessageBox.Show(message, "任务字典状态检查", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }
 
         private void AddTask()
@@ -835,6 +1281,195 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             catch (Exception ex)
             {
                 System.Windows.MessageBox.Show($"加载物料信息失败: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 预览将要发送的数据
+        /// </summary>
+        private void PreviewData()
+        {
+            try
+            {
+                // 收集所有工序的任务数据（与ConfirmSchedule相同的逻辑）
+                var allTasks = new List<WorkOrderTaskRequest>();
+                
+                foreach (var processStep in ProcessSteps)
+                {
+                    if (_tasksByProcessStep.ContainsKey(processStep.Id))
+                    {
+                        var tasks = _tasksByProcessStep[processStep.Id];
+                        
+                        foreach (var task in tasks)
+                        {
+                            // 确保时间字段有有效值
+                            var planStartTime = task.PlannedStartTime ?? PlanStartTime;
+                            var planEndTime = task.PlannedEndTime ?? PlanEndTime;
+                            
+                            // 如果结束时间早于开始时间，调整结束时间
+                            if (planEndTime <= planStartTime)
+                            {
+                                planEndTime = planStartTime.AddHours(1);
+                            }
+
+                            // 验证GUID字段
+                            var processRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : Guid.NewGuid();
+                            var processStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : Guid.NewGuid();
+
+                            // 计算计划时长（小时）
+                            var planDuration = (decimal)(planEndTime - planStartTime).TotalHours;
+                            if (planDuration <= 0)
+                            {
+                                planDuration = 1.0m; // 默认1小时
+                            }
+
+                            var workOrderTask = new WorkOrderTaskRequest
+                            {
+                                SequenceNumber = task.SequenceNo,
+                                TaskNumber = string.IsNullOrEmpty(task.TaskId) ? $"TASK_{processStep.Id}_{DateTime.Now:yyyyMMddHHmmss}" : task.TaskId,
+                                TaskName = string.IsNullOrEmpty(task.TaskName) ? $"{processStep.ProcessStepName}任务" : task.TaskName,
+                                ProductionOrderId = _originalOrder.Id,
+                                StationName = string.IsNullOrEmpty(task.StationName) ? "默认工位" : task.StationName,
+                                ProcessCode = processStep.ProcessStepName,
+                                ProcessName = processStep.ProcessStepName,
+                                ProcessFlow = string.IsNullOrEmpty(ProcessRouteName) ? "默认工艺流程" : ProcessRouteName,
+                                ProcessType = string.IsNullOrEmpty(task.ProcessType) ? "默认类型" : task.ProcessType,
+                                TaskColor = string.IsNullOrEmpty(task.TaskColor) ? "#1890FF" : task.TaskColor,
+                                PlanQuantity = task.PlannedQuantity > 0 ? task.PlannedQuantity : PlanQuantity,
+                                PlanStartTime = planStartTime,
+                                PlanEndTime = planEndTime,
+                                PlanDuration = planDuration,
+                                Status = string.IsNullOrEmpty(task.Status) ? "待开工" : task.Status,
+                                ProcessRouteId = processRouteId,
+                                ProcessStepId = processStepId,
+                                Priority = task.Priority > 0 ? task.Priority : 4,
+                                Remarks = string.IsNullOrEmpty(task.Remarks) ? Remark : task.Remarks
+                            };
+                            
+                            allTasks.Add(workOrderTask);
+                        }
+                    }
+                }
+
+                // 如果没有任务数据，创建默认任务
+                if (allTasks.Count == 0)
+                {
+                    foreach (var processStep in ProcessSteps)
+                    {
+                        var processRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : Guid.NewGuid();
+                        var processStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : Guid.NewGuid();
+                        
+                        var defaultTask = new WorkOrderTaskRequest
+                        {
+                            SequenceNumber = allTasks.Count + 1,
+                            TaskNumber = $"TASK_{processStep.Id}_{DateTime.Now:yyyyMMddHHmmss}",
+                            TaskName = $"{processStep.ProcessStepName}任务",
+                            ProductionOrderId = _originalOrder.Id,
+                            StationName = "默认工位",
+                            ProcessCode = processStep.ProcessStepName,
+                            ProcessName = processStep.ProcessStepName,
+                            ProcessFlow = string.IsNullOrEmpty(ProcessRouteName) ? "默认工艺流程" : ProcessRouteName,
+                            ProcessType = "默认类型",
+                            TaskColor = "#1890FF",
+                            PlanQuantity = PlanQuantity,
+                            PlanStartTime = PlanStartTime,
+                            PlanEndTime = PlanEndTime,
+                            PlanDuration = (decimal)(PlanEndTime - PlanStartTime).TotalHours,
+                            Status = "待开工",
+                            ProcessRouteId = processRouteId,
+                            ProcessStepId = processStepId,
+                            Priority = 4,
+                            Remarks = "系统自动生成的默认任务"
+                        };
+                        
+                        allTasks.Add(defaultTask);
+                    }
+                }
+
+                // 创建批量添加请求
+                var batchRequest = new BatchAddWorkOrderTasksRequest
+                {
+                    Tasks = allTasks
+                };
+
+                // 序列化为JSON
+                var jsonOptions = new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+                    WriteIndented = true
+                };
+                var jsonString = System.Text.Json.JsonSerializer.Serialize(batchRequest, jsonOptions);
+
+                // 显示预览
+                var previewMessage = $"数据预览:\n\n总任务数: {allTasks.Count}\n\n";
+                previewMessage += "任务详情:\n";
+                
+                for (int i = 0; i < allTasks.Count; i++)
+                {
+                    var task = allTasks[i];
+                    previewMessage += $"\n任务 {i + 1}:\n";
+                    previewMessage += $"  序号: {task.SequenceNumber}\n";
+                    previewMessage += $"  任务编号: {task.TaskNumber}\n";
+                    previewMessage += $"  任务名称: {task.TaskName}\n";
+                    previewMessage += $"  生产工单ID: {task.ProductionOrderId}\n";
+                    previewMessage += $"  工位名称: {task.StationName}\n";
+                    previewMessage += $"  工序代码: {task.ProcessCode}\n";
+                    previewMessage += $"  工序名称: {task.ProcessName}\n";
+                    previewMessage += $"  工艺流程: {task.ProcessFlow}\n";
+                    previewMessage += $"  工序类型: {task.ProcessType}\n";
+                    previewMessage += $"  任务颜色: {task.TaskColor}\n";
+                    previewMessage += $"  计划数量: {task.PlanQuantity}\n";
+                    previewMessage += $"  计划开始时间: {task.PlanStartTime}\n";
+                    previewMessage += $"  计划结束时间: {task.PlanEndTime}\n";
+                    previewMessage += $"  计划时长: {task.PlanDuration}\n";
+                    previewMessage += $"  状态: {task.Status}\n";
+                    previewMessage += $"  工艺路线ID: {task.ProcessRouteId}\n";
+                    previewMessage += $"  工序步骤ID: {task.ProcessStepId}\n";
+                    previewMessage += $"  优先级: {task.Priority}\n";
+                    previewMessage += $"  备注: {task.Remarks}\n";
+                }
+
+                previewMessage += $"\n\nJSON格式:\n{jsonString}";
+
+                // 使用滚动文本框显示
+                var scrollViewer = new System.Windows.Controls.ScrollViewer
+                {
+                    VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    MaxHeight = 600,
+                    MaxWidth = 800
+                };
+
+                var textBox = new System.Windows.Controls.TextBox
+                {
+                    Text = previewMessage,
+                    IsReadOnly = true,
+                    TextWrapping = System.Windows.TextWrapping.Wrap,
+                    FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                    FontSize = 10
+                };
+
+                scrollViewer.Content = textBox;
+
+                var window = new System.Windows.Window
+                {
+                    Title = "数据预览",
+                    Width = 850,
+                    Height = 650,
+                    WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+                    Content = scrollViewer
+                };
+
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    window.Owner = System.Windows.Application.Current.MainWindow;
+                }
+
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"预览数据时发生错误: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 
