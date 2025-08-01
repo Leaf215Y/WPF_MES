@@ -17,12 +17,31 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         private readonly string _productionOrderId;
         private readonly string _processStepId;
         private readonly string _processRouteId;
+        private readonly string _processRouteName;
+        private readonly decimal _planQuantity;
+        private readonly DateTime _planStartTime;
+        private readonly DateTime _planEndTime;
 
-        public AddTaskDialogViewModel(string productionOrderId, string processStepId, string processRouteId)
+        // 添加可变的字段来存储当前值
+        private decimal _currentPlanQuantity;
+        private DateTime _currentPlanStartTime;
+        private DateTime _currentPlanEndTime;
+
+        public AddTaskDialogViewModel(string productionOrderId, string processStepId, string processRouteId, string processRouteName, decimal planQuantity, DateTime planStartTime, DateTime planEndTime)
         {
             _productionOrderId = productionOrderId;
             _processStepId = processStepId;
             _processRouteId = processRouteId;
+            _processRouteName = processRouteName;
+            _planQuantity = planQuantity;
+            _planStartTime = planStartTime;
+            _planEndTime = planEndTime;
+            
+            // 初始化可变字段
+            _currentPlanQuantity = planQuantity;
+            _currentPlanStartTime = planStartTime;
+            _currentPlanEndTime = planEndTime;
+            
             _processService = new ProcessService();
 
             // 初始化默认值
@@ -80,35 +99,32 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             }
         }
 
-        private decimal _planQuantity;
         public decimal PlanQuantity
         {
-            get => _planQuantity;
+            get => _currentPlanQuantity;
             set
             {
-                _planQuantity = value;
+                _currentPlanQuantity = value;
                 OnPropertyChanged();
             }
         }
 
-        private DateTime _planStartTime = DateTime.Now;
         public DateTime PlanStartTime
         {
-            get => _planStartTime;
+            get => _currentPlanStartTime;
             set
             {
-                _planStartTime = value;
+                _currentPlanStartTime = value;
                 OnPropertyChanged();
             }
         }
 
-        private DateTime _planEndTime = DateTime.Now.AddHours(2);
         public DateTime PlanEndTime
         {
-            get => _planEndTime;
+            get => _currentPlanEndTime;
             set
             {
-                _planEndTime = value;
+                _currentPlanEndTime = value;
                 OnPropertyChanged();
             }
         }
@@ -174,6 +190,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 OnPropertyChanged();
             }
         }
+
+        // 添加公共属性来访问私有字段
+        public string ProcessStepId => _processStepId;
+        public string ProcessRouteId => _processRouteId;
+        public string ProcessRouteName => _processRouteName;
+        public string ProductionOrderId => _productionOrderId;
         #endregion
 
         #region 命令
@@ -201,6 +223,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 
         private void Cancel()
         {
+            // 清空所有输入数据
+            TaskNumber = string.Empty;
+            TaskName = string.Empty;
+            StationId = string.Empty;
+            TaskColor = "#1890FF";
+            PlanQuantity = _planQuantity; // 恢复默认值
+            PlanStartTime = _planStartTime;
+            PlanEndTime = _planEndTime;
+            Remarks = string.Empty;
+            
+            // 重置系统编号开关
+            IsSystemNumber = true;
+            
             DialogResult = false;
             Close();
         }
@@ -222,10 +257,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         #region 私有方法
         private void InitializeDefaultValues()
         {
-            // 设置默认值
-            PlanQuantity = 100;
-            PlanStartTime = DateTime.Now;
-            PlanEndTime = DateTime.Now.AddHours(2);
+            // 设置默认值，使用从排产页面获取的数据
+            PlanQuantity = _planQuantity;
+            PlanStartTime = _planStartTime;
+            PlanEndTime = _planEndTime;
             TaskColor = "#1890FF";
             
             // 如果启用系统编号，生成任务编号
@@ -247,11 +282,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             // 加载测试站点数据
             var testStations = new[]
             {
-                new StationModel { Id = "ST001", Name = "站点一" },
-                new StationModel { Id = "ST002", Name = "站点二" },
-                new StationModel { Id = "ST003", Name = "站点三" },
-                new StationModel { Id = "ST004", Name = "站点四" },
-                new StationModel { Id = "ST005", Name = "站点五" }
+                new StationModel { Id = "ZD0801", Name = "站点一" },
+                new StationModel { Id = "ZD0802", Name = "站点二" },
+                new StationModel { Id = "ZD0803", Name = "站点三" },
+                new StationModel { Id = "ZD0804", Name = "站点四" },
+                new StationModel { Id = "ZD0805", Name = "站点五" }
             };
 
             foreach (var station in testStations)

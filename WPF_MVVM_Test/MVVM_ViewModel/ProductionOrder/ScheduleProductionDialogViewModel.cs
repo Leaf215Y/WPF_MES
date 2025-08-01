@@ -11,6 +11,8 @@ using WPF_MVVM_Test.Services.ProductionOrder;
 using WPF_MVVM_Test.MVVM_Services;
 using WPF_MVVM_Test.MVVM_ViewModel;
 using ProductionOrderService = WPF_MVVM_Test.Services.ProductionOrder.ProductionOrderService;
+using System.Windows; // Added for MessageBox
+using System.Collections.Generic; // Added for Dictionary
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 {
@@ -33,6 +35,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         private ProcessStepModel? _selectedProcessStep;
         private string _processRouteNumber = string.Empty;
         private string _processRouteName = string.Empty;
+
+        // 添加字典来跟踪每个工序的任务
+        private readonly Dictionary<string, ObservableCollection<ProcessTaskModel>> _tasksByProcessStep = new Dictionary<string, ObservableCollection<ProcessTaskModel>>();
 
         public ScheduleProductionDialogViewModel(ProductionOrderModel order)
         {
@@ -173,14 +178,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 if (_selectedProcessStep != value)
                 {
                     _selectedProcessStep = value;
-                    OnPropertyChanged();
+                OnPropertyChanged();
                     
                     // 选中工序变化时，加载对应的任务信息
                     if (value != null)
                     {
                         _ = LoadTasksAsync();
-                    }
-                }
+            }
+        }
             }
         }
 
@@ -212,6 +217,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             if (processStep == null) return;
 
+            // 保存当前工序的任务到字典中
+            if (SelectedProcessStep != null && !_tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+            {
+                _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>(Tasks);
+            }
+
             // 更新选中状态
             foreach (var step in ProcessSteps)
             {
@@ -219,6 +230,30 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             }
             
             SelectedProcessStep = processStep;
+
+            // 加载目标工序的任务
+            LoadTasksForProcessStep(processStep.Id);
+        }
+
+        private async void LoadTasksForProcessStep(string processStepId)
+        {
+            // 如果字典中已有该工序的任务，直接使用
+            if (_tasksByProcessStep.ContainsKey(processStepId))
+            {
+                Tasks.Clear();
+                foreach (var task in _tasksByProcessStep[processStepId])
+                {
+                    Tasks.Add(task);
+                }
+            }
+            else
+            {
+                // 否则从API加载
+                await LoadTasksAsync();
+                
+                // 将加载的任务保存到字典中
+                _tasksByProcessStep[processStepId] = new ObservableCollection<ProcessTaskModel>(Tasks);
+            }
         }
 
         private void ConfirmSchedule()
@@ -245,7 +280,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 var addTaskDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.AddTaskDialog(
                     _originalOrder.Id, 
                     SelectedProcessStep.Id, 
-                    ProcessRouteNumber);
+                    ProcessRouteNumber,
+                    ProcessRouteName,
+                    PlanQuantity,
+                    PlanStartTime,
+                    PlanEndTime);
 
                 if (System.Windows.Application.Current.MainWindow != null)
                 {
@@ -262,6 +301,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                         
                         // 添加到任务列表
                         Tasks.Add(newTask);
+                        
+                        // 确保当前工序的任务在字典中
+                        if (!_tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                        {
+                            _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>();
+                        }
+                        
+                        // 将新任务也添加到字典中
+                        _tasksByProcessStep[SelectedProcessStep.Id].Add(newTask);
                         
                         System.Windows.MessageBox.Show("任务添加成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                     }
@@ -299,12 +347,32 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 
                 if (result == System.Windows.MessageBoxResult.Yes)
                 {
+                    // 从当前任务列表中删除
                     Tasks.Remove(task);
                     
+                    // 从字典中也删除该任务
+                    if (SelectedProcessStep != null && _tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                    {
+                        var taskToRemove = _tasksByProcessStep[SelectedProcessStep.Id].FirstOrDefault(t => t.Id == task.Id);
+                        if (taskToRemove != null)
+                        {
+                            _tasksByProcessStep[SelectedProcessStep.Id].Remove(taskToRemove);
+                        }
+                    }
+            
                     // 重新排序序号
                     for (int i = 0; i < Tasks.Count; i++)
                     {
                         Tasks[i].SequenceNo = i + 1;
+                    }
+                    
+                    // 更新字典中的序号
+                    if (SelectedProcessStep != null && _tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                    {
+                        for (int i = 0; i < _tasksByProcessStep[SelectedProcessStep.Id].Count; i++)
+                        {
+                            _tasksByProcessStep[SelectedProcessStep.Id][i].SequenceNo = i + 1;
+                        }
                     }
                     
                     System.Windows.MessageBox.Show("任务删除成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
@@ -369,11 +437,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             try
             {
-                // 使用测试数据，因为API可能还没有实现
-                LoadTestProcessSteps();
-                
-                // 如果有API，可以取消注释下面的代码
-                /*
                 var response = await _processService.GetProductionOrderProcessesAsync(_originalOrder.Id);
                 
                 if (response.IsSuc && response.Data?.Data != null)
@@ -391,18 +454,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                         SelectedProcessStep = ProcessSteps.First();
                     }
                 }
-                */
+                else
+                {
+                    // 如果API没有返回数据，使用测试数据确保界面正常显示
+                    LoadTestProcessSteps();
+                }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"加载工序信息失败: {ex.Message}");
-                // 如果API调用失败，使用测试数据
+                // 如果API调用失败，使用测试数据确保界面正常显示
                 LoadTestProcessSteps();
             }
         }
 
         /// <summary>
-        /// 加载测试工序数据
+        /// 加载测试工序数据作为回退机制
         /// </summary>
         private void LoadTestProcessSteps()
         {
@@ -433,11 +499,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             try
             {
-                // 使用测试数据，因为API可能还没有实现
-                LoadTestProcessRouting();
-                
-                // 如果有API，可以取消注释下面的代码
-                /*
                 var response = await _productionOrderService.GetProductionOrderRoutingAsync(_originalOrder.Id);
                 
                 if (response.IsSuc && response.Data != null)
@@ -445,18 +506,21 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     ProcessRouteNumber = response.Data.ProcessRouteNumber ?? string.Empty;
                     ProcessRouteName = response.Data.ProcessRouteName ?? string.Empty;
                 }
-                */
+                else
+                {
+                    // 如果API没有返回数据，使用测试数据
+                    LoadTestProcessRouting();
+                }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"加载工艺路线信息失败: {ex.Message}");
                 // 如果API调用失败，使用测试数据
                 LoadTestProcessRouting();
             }
         }
 
         /// <summary>
-        /// 加载测试工艺路线数据
+        /// 加载测试工艺路线数据作为回退机制
         /// </summary>
         private void LoadTestProcessRouting()
         {
@@ -470,11 +534,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             {
                 if (SelectedProcessStep != null)
                 {
-                    // 使用测试数据
-                    LoadTestTasks();
-                    
-                    // 如果有API，可以取消注释下面的代码
-                    /*
                     var response = await _processService.GetProcessStepTasksAsync(
                         SelectedProcessStep.Id, _originalOrder.Id);
                     
@@ -486,71 +545,34 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                         {
                             Tasks.Add(task);
                         }
+                        
+                        // 将API返回的任务保存到字典中
+                        _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>(Tasks);
                     }
-                    */
+                    else
+                    {
+                        // 如果API没有返回数据，清空任务列表
+                        Tasks.Clear();
+                        
+                        // 确保字典中有该工序的条目
+                        if (!_tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                        {
+                            _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>();
+                        }
+                    }
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"加载任务信息失败: {ex.Message}");
-                // 如果API调用失败，使用测试数据
-                LoadTestTasks();
-            }
-        }
-
-        /// <summary>
-        /// 加载测试任务数据
-        /// </summary>
-        private void LoadTestTasks()
-        {
-            Tasks.Clear();
-            
-            var testTasks = new[]
-            {
-                new ProcessTaskModel 
-                { 
-                    Id = "1", 
-                    SequenceNo = 1, 
-                    TaskId = "RWBH001", 
-                    TaskName = "任务一", 
-                    StationName = "站点一", 
-                    StationId = "zd0001", 
-                    PlannedQuantity = 50, 
-                    PlannedStartTime = DateTime.Now.AddHours(1), 
-                    PlannedEndTime = DateTime.Now.AddHours(3),
-                    TaskColor = "#1890FF"
-                },
-                new ProcessTaskModel 
-                { 
-                    Id = "2", 
-                    SequenceNo = 2, 
-                    TaskId = "RWBH002", 
-                    TaskName = "任务二", 
-                    StationName = "站点二", 
-                    StationId = "zd0002", 
-                    PlannedQuantity = 60, 
-                    PlannedStartTime = DateTime.Now.AddHours(3), 
-                    PlannedEndTime = DateTime.Now.AddHours(5),
-                    TaskColor = "#52C41A"
-                },
-                new ProcessTaskModel 
-                { 
-                    Id = "3", 
-                    SequenceNo = 3, 
-                    TaskId = "RWBH003", 
-                    TaskName = "任务三", 
-                    StationName = "站点三", 
-                    StationId = "zd0003", 
-                    PlannedQuantity = 40, 
-                    PlannedStartTime = DateTime.Now.AddHours(5), 
-                    PlannedEndTime = DateTime.Now.AddHours(7),
-                    TaskColor = "#FA8C16"
+                MessageBox.Show($"加载任务信息失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                // 发生异常时清空任务列表
+                Tasks.Clear();
+                
+                // 确保字典中有该工序的条目
+                if (SelectedProcessStep != null && !_tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                {
+                    _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>();
                 }
-            };
-            
-            foreach (var task in testTasks)
-            {
-                Tasks.Add(task);
             }
         }
 
@@ -580,62 +602,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 }
                 else
                 {
-                    // 如果API调用失败，使用测试数据
-                    LoadTestMaterials();
+                    MessageBox.Show($"加载物料信息失败: {response.Msg}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"加载物料信息失败: {ex.Message}");
-                // 如果API调用失败，使用测试数据
-                LoadTestMaterials();
-            }
-        }
-
-        /// <summary>
-        /// 加载测试物料数据
-        /// </summary>
-        private void LoadTestMaterials()
-        {
-            BomItems.Clear();
-            
-            var testMaterials = new[]
-            {
-                new BomItem
-                {
-                    MaterialName = "钢材A",
-                    MaterialNumber = "GC001",
-                    Specification = "Q235 10mm",
-                    RequiredQuantity = 100,
-                    Unit = "kg",
-                    AvailableQuantity = 80,
-                    Status = "待确认"
-                },
-                new BomItem
-                {
-                    MaterialName = "螺丝B",
-                    MaterialNumber = "LS002",
-                    Specification = "M8x20",
-                    RequiredQuantity = 200,
-                    Unit = "个",
-                    AvailableQuantity = 150,
-                    Status = "待确认"
-                },
-                new BomItem
-                {
-                    MaterialName = "垫片C",
-                    MaterialNumber = "DP003",
-                    Specification = "Φ10mm",
-                    RequiredQuantity = 50,
-                    Unit = "个",
-                    AvailableQuantity = 30,
-                    Status = "待确认"
-                }
-            };
-            
-            foreach (var material in testMaterials)
-            {
-                BomItems.Add(material);
+                MessageBox.Show($"加载物料信息失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

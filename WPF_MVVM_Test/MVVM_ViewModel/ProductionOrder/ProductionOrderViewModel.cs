@@ -518,16 +518,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 
             try
             {
-                // 创建并显示工艺流程对话框
-                var processFlowDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.ProcessFlowDialog(order);
-                
-                // 设置父窗口
-                if (System.Windows.Application.Current.MainWindow != null)
-                {
-                    processFlowDialog.Owner = System.Windows.Application.Current.MainWindow;
-                }
-                
-                processFlowDialog.ShowDialog();
+                // 工艺流程功能已集成到排产对话框中，直接打开排产对话框
+                await ScheduleProduction(order);
             }
             catch (Exception ex)
             {

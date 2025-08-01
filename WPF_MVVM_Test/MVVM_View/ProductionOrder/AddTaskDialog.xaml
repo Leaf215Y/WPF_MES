@@ -131,9 +131,15 @@
 
     <Grid Background="#F5F5F5" Margin="10">
         <Border Background="White" CornerRadius="8" Padding="20">
-            <StackPanel>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                
                 <!-- 标题栏 -->
-                <Grid Margin="0,0,0,20">
+                <Grid Grid.Row="0" Margin="0,0,0,20">
                     <TextBlock Text="新增任务" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
                     <Button Content="✕" FontSize="16" Width="30" Height="30" 
                             HorizontalAlignment="Right" Background="Transparent" BorderThickness="0"
@@ -141,7 +147,7 @@
                 </Grid>
 
                 <!-- 表单内容 -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Height="450">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="400">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -276,13 +282,13 @@
                 </ScrollViewer>
 
                 <!-- 按钮区域 -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
                     <Button Content="确定" Width="80" Height="32" Margin="0,0,10,0"
                             Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ConfirmCommand}"/>
                     <Button Content="取消" Width="80" Height="32"
                             Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCommand}"/>
                 </StackPanel>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Window> 

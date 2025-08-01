@@ -21,6 +21,16 @@ namespace WPF_MVVM_Test.MVVM_Model.Process
         private DateTime? _plannedEndTime;
         private string _taskColor = "#1890FF";
         private bool _isSelected = false;
+        private string _processStepId = string.Empty;
+        private string _processRouteId = string.Empty;
+        private string _processRouteName = string.Empty;
+        private string _processType = string.Empty;
+        private decimal _planDuration;
+        private decimal? _actualDuration;
+        private string _status = "未开工";
+        private string _productionOrderId = string.Empty;
+        private int _priority = 2;
+        private string _remarks = string.Empty;
 
         /// <summary>
         /// 任务ID
@@ -204,6 +214,176 @@ namespace WPF_MVVM_Test.MVVM_Model.Process
                 {
                     _isSelected = value;
                     OnPropertyChanged(nameof(IsSelected));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 工序ID
+        /// </summary>
+        [JsonPropertyName("processStepId")]
+        public string ProcessStepId
+        {
+            get => _processStepId;
+            set
+            {
+                if (_processStepId != value)
+                {
+                    _processStepId = value;
+                    OnPropertyChanged(nameof(ProcessStepId));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 工艺路线ID
+        /// </summary>
+        [JsonPropertyName("processRouteId")]
+        public string ProcessRouteId
+        {
+            get => _processRouteId;
+            set
+            {
+                if (_processRouteId != value)
+                {
+                    _processRouteId = value;
+                    OnPropertyChanged(nameof(ProcessRouteId));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 工艺路线名称
+        /// </summary>
+        [JsonPropertyName("processRouteName")]
+        public string ProcessRouteName
+        {
+            get => _processRouteName;
+            set
+            {
+                if (_processRouteName != value)
+                {
+                    _processRouteName = value;
+                    OnPropertyChanged(nameof(ProcessRouteName));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 工艺类型
+        /// </summary>
+        [JsonPropertyName("processType")]
+        public string ProcessType
+        {
+            get => _processType;
+            set
+            {
+                if (_processType != value)
+                {
+                    _processType = value;
+                    OnPropertyChanged(nameof(ProcessType));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 计划用时（小时）
+        /// </summary>
+        [JsonPropertyName("planDuration")]
+        public decimal PlanDuration
+        {
+            get => _planDuration;
+            set
+            {
+                if (_planDuration != value)
+                {
+                    _planDuration = value;
+                    OnPropertyChanged(nameof(PlanDuration));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 实际用时（小时）
+        /// </summary>
+        [JsonPropertyName("actualDuration")]
+        public decimal? ActualDuration
+        {
+            get => _actualDuration;
+            set
+            {
+                if (_actualDuration != value)
+                {
+                    _actualDuration = value;
+                    OnPropertyChanged(nameof(ActualDuration));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 任务状态
+        /// </summary>
+        [JsonPropertyName("status")]
+        public string Status
+        {
+            get => _status;
+            set
+            {
+                if (_status != value)
+                {
+                    _status = value;
+                    OnPropertyChanged(nameof(Status));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 生产工单ID
+        /// </summary>
+        [JsonPropertyName("productionOrderId")]
+        public string ProductionOrderId
+        {
+            get => _productionOrderId;
+            set
+            {
+                if (_productionOrderId != value)
+                {
+                    _productionOrderId = value;
+                    OnPropertyChanged(nameof(ProductionOrderId));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 优先级
+        /// </summary>
+        [JsonPropertyName("priority")]
+        public int Priority
+        {
+            get => _priority;
+            set
+            {
+                if (_priority != value)
+                {
+                    _priority = value;
+                    OnPropertyChanged(nameof(Priority));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 备注
+        /// </summary>
+        [JsonPropertyName("remarks")]
+        public string Remarks
+        {
+            get => _remarks;
+            set
+            {
+                if (_remarks != value)
+                {
+                    _remarks = value;
+                    OnPropertyChanged(nameof(Remarks));
                 }
             }
         }

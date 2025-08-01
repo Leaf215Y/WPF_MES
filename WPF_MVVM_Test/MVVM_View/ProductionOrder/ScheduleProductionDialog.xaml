@@ -262,8 +262,8 @@
                                                         Background="{Binding IsSelected, Converter={StaticResource BooleanToBackgroundConverter}}"
                                                         Foreground="{Binding IsSelected, Converter={StaticResource BooleanToForegroundConverter}}"
                                                         BorderThickness="0"
-                                                        Padding="15,8"
-                                                        Margin="0,0,10,0"
+                                                    Padding="15,8" 
+                                                    Margin="0,0,10,0"
                                                         Cursor="Hand"
                                                         FontSize="14"
                                                         FontWeight="Medium">
@@ -273,7 +273,7 @@
                                                                     CornerRadius="4" 
                                                                     Padding="{TemplateBinding Padding}">
                                                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Border>
+                                                    </Border>
                                                         </ControlTemplate>
                                                     </Button.Template>
                                                 </Button>
@@ -281,7 +281,7 @@
                                                 <!-- 箭头分隔符 -->
                                                 <TextBlock Text="→" FontSize="16" Foreground="#BFBFBF" 
                                                            VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                            </StackPanel>
+                                                </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

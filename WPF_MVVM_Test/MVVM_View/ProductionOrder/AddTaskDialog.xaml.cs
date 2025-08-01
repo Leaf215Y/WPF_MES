@@ -11,11 +11,11 @@ namespace WPF_MVVM_Test.MVVM_View.ProductionOrder
     {
         public AddTaskDialogViewModel ViewModel { get; private set; }
 
-        public AddTaskDialog(string productionOrderId, string processStepId, string processRouteId)
+        public AddTaskDialog(string productionOrderId, string processStepId, string processRouteId, string processRouteName, decimal planQuantity, DateTime planStartTime, DateTime planEndTime)
         {
             InitializeComponent();
             
-            ViewModel = new AddTaskDialogViewModel(productionOrderId, processStepId, processRouteId);
+            ViewModel = new AddTaskDialogViewModel(productionOrderId, processStepId, processRouteId, processRouteName, planQuantity, planStartTime, planEndTime);
             DataContext = ViewModel;
             
             // 监听对话框结果变化
@@ -46,6 +46,9 @@ namespace WPF_MVVM_Test.MVVM_View.ProductionOrder
         {
             if (ViewModel.DialogResult)
             {
+                // 计算计划用时（小时）
+                var planDuration = (ViewModel.PlanEndTime - ViewModel.PlanStartTime).TotalHours;
+                
                 return new ProcessTaskModel
                 {
                     Id = System.Guid.NewGuid().ToString(),
@@ -56,7 +59,18 @@ namespace WPF_MVVM_Test.MVVM_View.ProductionOrder
                     PlannedQuantity = ViewModel.PlanQuantity,
                     PlannedStartTime = ViewModel.PlanStartTime,
                     PlannedEndTime = ViewModel.PlanEndTime,
-                    TaskColor = ViewModel.TaskColor
+                    TaskColor = ViewModel.TaskColor,
+                    // 从排产页面获取的数据
+                    ProcessStepId = ViewModel.ProcessStepId,
+                    ProcessRouteId = ViewModel.ProcessRouteId,
+                    ProcessRouteName = ViewModel.ProcessRouteName,
+                    ProcessType = string.Empty, // 工艺类型为空
+                    PlanDuration = (decimal)planDuration,
+                    ActualDuration = null, // 实际用时为空
+                    Status = "未开工", // 任务状态为未开工
+                    ProductionOrderId = ViewModel.ProductionOrderId,
+                    Priority = 2, // 默认优先级为中
+                    Remarks = ViewModel.Remarks
                 };
             }
             
