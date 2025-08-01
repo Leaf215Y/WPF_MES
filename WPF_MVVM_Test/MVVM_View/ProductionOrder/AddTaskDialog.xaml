@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:converters="clr-namespace:WPF_MVVM_Test.MVVM_View.Converters"
         mc:Ignorable="d"
-        Title="新增" Height="600" Width="800" 
+        Title="新增任务" Height="600" Width="800" 
         WindowStartupLocation="CenterOwner" 
         ResizeMode="NoResize">
     
@@ -15,6 +15,17 @@
         
         <!-- 输入框样式 -->
         <Style x:Key="InputTextBoxStyle" TargetType="{x:Type TextBox}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="BorderBrush" Value="#D9D9D9"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- ComboBox样式 -->
+        <Style x:Key="InputComboBoxStyle" TargetType="{x:Type ComboBox}">
             <Setter Property="Height" Value="32"/>
             <Setter Property="Padding" Value="8,6"/>
             <Setter Property="BorderBrush" Value="#D9D9D9"/>
@@ -123,7 +134,7 @@
             <StackPanel>
                 <!-- 标题栏 -->
                 <Grid Margin="0,0,0,20">
-                    <TextBlock Text="新增" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="新增任务" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
                     <Button Content="✕" FontSize="16" Width="30" Height="30" 
                             HorizontalAlignment="Right" Background="Transparent" BorderThickness="0"
                             Command="{Binding CloseCommand}"/>
@@ -153,8 +164,21 @@
                                 <TextBlock Text="*" Foreground="Red" FontSize="14"/>
                                 <TextBlock Text="任务编号" Style="{StaticResource LabelStyle}"/>
                             </StackPanel>
-                            <TextBox Text="{Binding TaskNumber, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource InputTextBoxStyle}" IsEnabled="{Binding IsSystemNumberEnabled, Converter={StaticResource InverseBooleanConverter}}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding TaskNumber, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource InputTextBoxStyle}" Grid.Column="0" Margin="0,0,10,0" 
+                                         IsEnabled="{Binding IsSystemNumberEnabled, Converter={StaticResource InverseBooleanConverter}}"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="系统编号" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                                    <ToggleButton IsChecked="{Binding IsSystemNumber}" 
+                                                  Width="50" Height="24" 
+                                                  VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
 
                         <StackPanel Grid.Row="0" Grid.Column="1" Margin="10,0,0,15">
@@ -174,7 +198,7 @@
                             </StackPanel>
                             <ComboBox ItemsSource="{Binding StationNames}" 
                                       SelectedItem="{Binding SelectedStationName}"
-                                      Style="{StaticResource InputTextBoxStyle}"
+                                      Style="{StaticResource InputComboBoxStyle}"
                                       DisplayMemberPath="Name"/>
                         </StackPanel>
 
@@ -233,10 +257,7 @@
 
                         <!-- 第五行 - 系统编号开关 -->
                         <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,10,15">
-                            <TextBlock Text="系统编号" Style="{StaticResource LabelStyle}" Margin="0,0,0,5"/>
-                            <ToggleButton IsChecked="{Binding IsSystemNumber}" 
-                                          Width="50" Height="24" 
-                                          HorizontalAlignment="Left"/>
+                            <!-- 预留空间 -->
                         </StackPanel>
 
                         <StackPanel Grid.Row="4" Grid.Column="1" Margin="10,0,0,15">
