@@ -199,12 +199,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 }
                 else
                 {
-                    MessageBox.Show($"加载数据失败: {response.Msg}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                   /* MessageBox.Show($"加载数据失败: {response.Msg}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);*/
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"加载数据时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                /*MessageBox.Show($"加载数据时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);*/
             }
             finally
             {

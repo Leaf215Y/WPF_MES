@@ -11,6 +11,7 @@
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
         xmlns:process="clr-namespace:WPF_MVVM_Test.MVVM_View.Process_process"
+        xmlns:workOrderTask="clr-namespace:WPF_MVVM_Test.MVVM_View.WorkOrderTask"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MES管理系统"
@@ -201,6 +202,17 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+                    <Button Command="{Binding ShowWorkOrderTaskCommand}"
+                            Content="📋 工单任务"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     <Button Command="{Binding ShowBomCommand}"
                             Content="📄 Bom管理"
                             Height="50"
@@ -236,7 +248,7 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
-                    
+
                     <Button Command="{Binding ShowAiChatCommand}"
                             Content="🤖 AI助手"
                             Height="50"
@@ -249,42 +261,42 @@
                             Margin="10,5"
                             Cursor="Hand"/>
 
-                        <Button Command="{Binding ShowDataExportCommand}"
-                                Content="📊 数据导出"
-                                Height="50"
-                                FontSize="14"
-                                Foreground="White"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left"
-                                Margin="10,5"
-                                Cursor="Hand"/>
+                    <Button Command="{Binding ShowDataExportCommand}"
+                            Content="📊 数据导出"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
 
-                        <Button Command="{Binding ShowSettingsCommand}"
-                                Content="⚙️ 系统设置"
-                                Height="50"
-                                FontSize="14"
-                                Foreground="White"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left"
-                                Margin="10,5"
-                                Cursor="Hand" />
+                    <Button Command="{Binding ShowSettingsCommand}"
+                            Content="⚙️ 系统设置"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
 
-                        <!-- 底部退出按钮 -->
-                        <Button Command="{Binding LogoutCommand}"
-                                Content="🚪 退出登录"
-                                Height="40"
-                                FontSize="14"
-                                Foreground="#BF616A"
-                                Background="Transparent"
-                                BorderBrush="#BF616A"
-                                BorderThickness="1"
-                                HorizontalAlignment="Stretch"
-                                Margin="10,50,10,10"
-                                Cursor="Hand"/>
+                    <!-- 底部退出按钮 -->
+                    <Button Command="{Binding LogoutCommand}"
+                            Content="🚪 退出登录"
+                            Height="40"
+                            FontSize="14"
+                            Foreground="#BF616A"
+                            Background="Transparent"
+                            BorderBrush="#BF616A"
+                            BorderThickness="1"
+                            HorizontalAlignment="Stretch"
+                            Margin="10,50,10,10"
+                            Cursor="Hand"/>
                 </StackPanel>
             </Border>
 
@@ -351,6 +363,11 @@
                         <!-- 生产工单页面 -->
                         <ContentControl Visibility="{Binding IsProductOrderPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <po:ProductionOrderControl DataContext="{Binding ProductionOrderViewModel}"/>
+                        </ContentControl>
+
+                        <!-- 工单任务页面 -->
+                        <ContentControl Visibility="{Binding IsWorkOrderTaskPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <workOrderTask:WorkOrderTaskControl DataContext="{Binding WorkOrderTaskViewModel}"/>
                         </ContentControl>
 
                         <!-- 物料管理页面 -->
