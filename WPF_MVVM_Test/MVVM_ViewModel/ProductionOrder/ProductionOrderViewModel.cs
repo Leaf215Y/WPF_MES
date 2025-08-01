@@ -490,8 +490,24 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             if (order == null) return;
 
-            MessageBox.Show($"正在查看工单 {order.OrderNumber} 的详细信息...", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-            // 这里可以打开详情窗口
+            try
+            {
+                // 创建并显示工单详情对话框
+                var detailDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.ProductionOrderDetailDialog(order);
+                
+                // 设置父窗口
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    detailDialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                detailDialog.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"打开工单详情失败：{ex.Message}", "错误",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         #endregion
