@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Input;
 using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Text;
@@ -86,12 +87,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             _userService = new UserService();
 
             // 初始化报表管理ViewModel
-            _reportManagementViewModel = new ReportManagementViewModel();
-             // 初始化新增/编辑生产计划ViewModel
+            ReportManagementViewModel = new ReportManagementViewModel();
+            // 初始化新增/编辑生产计划ViewModel
             AddProductPlanViewModel = new AddProductPlanViewModel();
 
             // 初始化生产工单ViewModel
             ProductionOrderViewModel = new ProductionOrderViewModel();
+
+            // 初始化AI聊天ViewModel
+            ChatViewModel = new ChatViewModel();
+
+            // 初始化数据导出ViewModel
+            ExportViewModel = new ExportViewModel();
 
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
@@ -112,6 +119,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowMaterialCommand = CreateCommand(() => CurrentPage = "物料管理");
             ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
             ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
+            ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
+            ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
+            ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -305,6 +315,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsMaterialPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsProductOrderPageVisible));
+                OnPropertyChanged(nameof(IsAiChatPageVisible));
+                OnPropertyChanged(nameof(IsDataExportPageVisible));
+                OnPropertyChanged(nameof(IsProcessRoutePageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -321,6 +334,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowMaterialCommand { get; }
         public ICommand ShowAddProductPlanCommand { get; }
         public ICommand ShowProductOrderCommand { get; }
+        public ICommand ShowAiChatCommand { get; }
+        public ICommand ShowDataExportCommand { get; }
+        public ICommand ShowProcessRouteCommand { get; }
+
         public ICommand LogoutCommand { get; }
 
         /// <summary>
@@ -337,7 +354,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// <summary>
         /// 报表管理ViewModel实例
         /// </summary>
-        private readonly ReportManagementViewModel _reportManagementViewModel;
+        public ReportManagementViewModel ReportManagementViewModel { get; }
         /// <summary>
         /// 新增/编辑生产计划ViewModel
         /// </summary>
@@ -347,7 +364,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产工单ViewModel
         /// </summary>
         public ProductionOrderViewModel ProductionOrderViewModel { get; }
-        
+
+        /// AI聊天ViewModel实例
+        /// </summary>
+        public ChatViewModel ChatViewModel { get; }
+
+        /// <summary>
+        /// 数据导出ViewModel实例
+        /// </summary>
+        public ExportViewModel ExportViewModel { get; }
+
         /// <summary>
         /// 刷新用户列表命令
         /// </summary>
@@ -396,11 +422,25 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产工单页面是否可见
         /// </summary>
         public bool IsProductOrderPageVisible => CurrentPage == "生产工单";
+        /// AI聊天页面是否可见
+        /// </summary>
+        public bool IsAiChatPageVisible => CurrentPage == "AI聊天";
+
+        /// <summary>
+        /// 数据导出页面是否可见
+        /// </summary>
+        public bool IsDataExportPageVisible => CurrentPage == "数据导出";
+
+        /// <summary>
+        /// 工艺路线管理页面是否可见
+        /// </summary>
+        public bool IsProcessRoutePageVisible => CurrentPage == "工艺路线管理";
+
         /// <summary>
         /// 系统设置页面是否可见
         /// </summary>
         public bool IsSettingsPageVisible => CurrentPage == "设置";
-       
+
 
 
 
@@ -457,36 +497,23 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         private async void ExecuteLogin()
         {
-            // // 执行登录验证逻辑
-            // // 注意：这里是演示代码，实际项目中会调用API或数据库
-            // if (UserName == "admin" && Password == "123456")
-            // {
-            //     // 登录成功：设置欢迎消息
-            //     // $"" 是字符串插值语法，可以在字符串中嵌入变量
-            //     Message = $"登录成功！欢迎 {UserName}";
-            // }
-            // else
-            // {
-            //     // 登录失败：显示错误信息
-            //     Message = "用户名或密码错误";
-            // }
-
-
             // 第一步：验证输入
             if (string.IsNullOrWhiteSpace(UserName))
             {
-                MessageBox.Show("请输入用户名！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Message = "请输入用户名";
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(Password))
             {
-                MessageBox.Show("请输入密码！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Message = "请输入密码";
                 return;
             }
 
             try
             {
+                // 显示加载状态
+                Message = "正在登录...";
 
                 // 第三步：调用登录方法
                 bool loginSuccess = await DoLoginAsync(UserName, Password);
@@ -494,23 +521,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 第四步：处理登录结果
                 if (loginSuccess)
                 {
-                    // 🎯 关键修改：登录成功后切换到主页面
+                    // 登录成功后切换到主页面
                     IsLoggedIn = true;
                     CurrentPage = "首页";
                     Message = "登录成功！欢迎使用系统";
                 }
-                else
-                {
-                    MessageBox.Show("登录失败，请检查用户名和密码！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                // 登录失败的消息已在DoLoginAsync中设置
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // 第五步：处理异常
-                MessageBox.Show($"登录时发生错误：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                // 捕获所有异常，确保UI不会崩溃
+                Message = "登录过程中发生错误，请稍后再试";
             }
-            // 注意：Message属性的变化会自动通知界面更新
-            // 用户立即就能看到登录结果，无需手动刷新界面
         }
 
         /// <summary>
@@ -668,29 +690,37 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 显示加载状态
                 Message = "正在加载用户列表...";
 
-                // 调用API获取用户列表
-                var users = await _userService.GetUsersAsync();
+                // 使用静默API调用方式，不会抛出异常
+                var users = await _userService.GetUsersSilentlyAsync();
 
                 // 清空现有数据
                 Users.Clear();
 
-                // 添加从API获取的用户数据
-                foreach (var user in users)
+                // 如果API调用成功并返回数据
+                if (users.Count > 0)
                 {
-                    Users.Add(user);
+                    // 添加从API获取的用户数据
+                    foreach (var user in users)
+                    {
+                        Users.Add(user);
+                    }
+                    Message = $"成功加载 {users.Count} 个用户";
                 }
-
-                Message = $"成功加载 {users.Count} 个用户";
+                else
+                {
+                    // API调用失败或无数据，显示测试数据
+                    InitializeTestData();
+                    Message = "无法连接到服务器，已显示测试数据";
+                }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Message = $"加载用户列表失败: {ex.Message}";
-
-                // 如果API调用失败，显示测试数据作为备选
+                // 以防万一捕获所有异常，确保UI不会崩溃
+                // 显示测试数据作为备选
                 if (Users.Count == 0)
                 {
                     InitializeTestData();
-                    Message += " (已显示测试数据)";
+                    Message = "加载用户列表失败 (已显示测试数据)";
                 }
             }
         }
@@ -705,6 +735,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         {
             // 创建HttpClient - 用于发送HTTP请求
             using var httpClient = new HttpClient();
+            // 设置超时时间为5秒
+            httpClient.Timeout = TimeSpan.FromSeconds(5);
 
             try
             {
@@ -734,8 +766,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                     // 登录成功，读取返回的内容
                     string responseContent = await response.Content.ReadAsStringAsync();
 
-                    // 显示服务器返回的详细信息（用于调试）
-                    MessageBox.Show($"服务器返回：{responseContent}", "调试信息", MessageBoxButton.OK, MessageBoxImage.Information);
+                    // 显示简单的登录成功消息
+                    MessageBox.Show("登录成功", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
 
                     // 这里可以解析返回的Token等信息
                     // 例如：var result = JsonSerializer.Deserialize<LoginResult>(responseContent);
@@ -744,30 +776,29 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 }
                 else
                 {
-                    // 登录失败，读取错误信息
-                    string errorContent = await response.Content.ReadAsStringAsync();
-
-                    // 显示详细的错误信息
-                    MessageBox.Show($"登录失败！\n状态码：{response.StatusCode}\n错误信息：{errorContent}",
-                                  "登录失败", MessageBoxButton.OK, MessageBoxImage.Error);
-
+                    // 登录失败，但不显示弹窗
+                    // 只是静默返回失败
+                    Message = "登录失败，请检查用户名和密码或网络连接";
                     return false; // 返回失败
                 }
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
                 // 网络请求异常（比如服务器无法连接）
-                throw new Exception($"网络请求失败：{ex.Message}");
+                Message = "网络连接失败，请检查网络或服务器状态";
+                return false;
             }
             catch (TaskCanceledException)
             {
                 // 请求超时
-                throw new Exception("请求超时，请检查网络连接");
+                Message = "请求超时，请检查网络连接";
+                return false;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // 其他异常
-                throw new Exception($"登录过程中发生未知错误：{ex.Message}");
+                Message = "登录过程中发生错误";
+                return false;
             }
         }
 

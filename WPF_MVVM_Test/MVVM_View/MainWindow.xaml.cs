@@ -92,19 +92,27 @@ namespace WPF_MVVM_Test.MVVM_View
     }
 
     /// <summary>
-    /// 非空值到布尔值转换器
-    /// null -> false, 非null -> true
+    /// 反向布尔值转换器
+    /// true -> false, false -> true
     /// </summary>
-    public class NotNullToBooleanConverter : IValueConverter
+    public class InverseBooleanConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return value != null;
+            if (value is bool boolValue)
+            {
+                return !boolValue;
+            }
+            return true;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            throw new NotImplementedException();
+            if (value is bool boolValue)
+            {
+                return !boolValue;
+            }
+            return false;
         }
     }
 }

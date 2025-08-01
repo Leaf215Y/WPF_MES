@@ -10,9 +10,10 @@
         xmlns:po="clr-namespace:WPF_MVVM_Test.MVVM_View.ProductionOrder"
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
+        xmlns:process="clr-namespace:WPF_MVVM_Test.MVVM_View.Process_process"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="MVVM 管理系统"
+        Title="MES管理系统"
         Height="700"
         Width="1000"
         WindowStartupLocation="CenterScreen"
@@ -179,27 +180,27 @@
                             Margin="10,5"
                             Cursor="Hand"/>
                     <Button Command="{Binding ShowProductPlanCommand}"
-                             Content="📋 生产计划"
-                             Height="50"
-                             FontSize="14"
-                             Foreground="White"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             HorizontalAlignment="Stretch"
-                             HorizontalContentAlignment="Left"
-                             Margin="10,5"
-                             Cursor="Hand"/>
+                            Content="📋 生产计划"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     <Button Command="{Binding ShowProductOrderCommand}"
-                             Content="🏭 生产工单"
-                             Height="50"
-                             FontSize="14"
-                             Foreground="White"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             HorizontalAlignment="Stretch"
-                             HorizontalContentAlignment="Left"
-                             Margin="10,5"
-                             Cursor="Hand"/>
+                            Content="🏭 生产工单"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     <Button Command="{Binding ShowBomCommand}"
                             Content="📄 Bom管理"
                             Height="50"
@@ -223,9 +224,21 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+
+                    <Button Command="{Binding ShowProcessRouteCommand}"
+                            Content="⚙️ 工艺路线管理"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
-                    <Button Command="{Binding ShowSettingsCommand}"
-                            Content="⚙️ 系统设置"
+                    <Button Command="{Binding ShowAiChatCommand}"
+                            Content="🤖 AI助手"
                             Height="50"
                             FontSize="14"
                             Foreground="White"
@@ -236,18 +249,42 @@
                             Margin="10,5"
                             Cursor="Hand"/>
 
-                    <!-- 底部退出按钮 -->
-                    <Button Command="{Binding LogoutCommand}"
-                            Content="🚪 退出登录"
-                            Height="40"
-                            FontSize="14"
-                            Foreground="#BF616A"
-                            Background="Transparent"
-                            BorderBrush="#BF616A"
-                            BorderThickness="1"
-                            HorizontalAlignment="Stretch"
-                            Margin="10,50,10,10"
-                            Cursor="Hand"/>
+                        <Button Command="{Binding ShowDataExportCommand}"
+                                Content="📊 数据导出"
+                                Height="50"
+                                FontSize="14"
+                                Foreground="White"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                Margin="10,5"
+                                Cursor="Hand"/>
+
+                        <Button Command="{Binding ShowSettingsCommand}"
+                                Content="⚙️ 系统设置"
+                                Height="50"
+                                FontSize="14"
+                                Foreground="White"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                Margin="10,5"
+                                Cursor="Hand" />
+
+                        <!-- 底部退出按钮 -->
+                        <Button Command="{Binding LogoutCommand}"
+                                Content="🚪 退出登录"
+                                Height="40"
+                                FontSize="14"
+                                Foreground="#BF616A"
+                                Background="Transparent"
+                                BorderBrush="#BF616A"
+                                BorderThickness="1"
+                                HorizontalAlignment="Stretch"
+                                Margin="10,50,10,10"
+                                Cursor="Hand"/>
                 </StackPanel>
             </Border>
 
@@ -288,8 +325,10 @@
 
                         <!-- 报表管理页面 - 使用UserControl -->
                         <ContentControl Visibility="{Binding IsReportPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <uc:ReportManagement DataContext="{Binding _reportManagementViewModel}"/>
+                            <uc:ReportManagement DataContext="{Binding ReportManagementViewModel}"/>
                         </ContentControl>
+
+
                         <!-- 生产计划页面 - 修正命名空间引用 -->
                         <ContentControl Visibility="{Binding IsProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <pl:ProductplanList/>
@@ -304,7 +343,7 @@
                             <bom:BomAddPage/>
                         </ContentControl>
 
-                         <!-- 新增生产计划页面 -->
+                        <!-- 新增生产计划页面 -->
                         <ContentControl Visibility="{Binding IsAddProductPlanPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <pl:AddProductPlan DataContext="{Binding AddProductPlanViewModel}"/>
                         </ContentControl>
@@ -317,6 +356,21 @@
                         <!-- 物料管理页面 -->
                         <ContentControl Visibility="{Binding IsMaterialPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <material:MaterialManagement/>
+                        </ContentControl>
+
+                        <!-- 工艺路线管理页面 -->
+                        <ContentControl Visibility="{Binding IsProcessRoutePageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <process:ProcessRouteManagement/>
+                        </ContentControl>
+
+                        <!-- AI聊天页面 -->
+                        <ContentControl Visibility="{Binding IsAiChatPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <uc:AiChat DataContext="{Binding ChatViewModel}"/>
+                        </ContentControl>
+
+                        <!-- 数据导出页面 -->
+                        <ContentControl Visibility="{Binding IsDataExportPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <uc:DataExport DataContext="{Binding ExportViewModel}"/>
                         </ContentControl>
 
                         <!-- 系统设置页面 - 使用UserControl -->

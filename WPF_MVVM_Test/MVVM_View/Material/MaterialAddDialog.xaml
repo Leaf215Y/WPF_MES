@@ -122,17 +122,24 @@
                                 <ComboBoxItem Content="委外"/>
                             </ComboBox>
 
-                            <!-- 物料分类 -->
+                            <!-- 物料分类 - SimpleTreeComboBox -->
+                            <local:SimpleTreeComboBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                                                      ItemsSource="{Binding MaterialCategories}"
+                                                      SelectedValue="{Binding MaterialCategoryId, Mode=TwoWay}"
+                                                      Margin="0,0,0,15"/>
+
+                            <!-- 备用普通ComboBox（调试用）
                             <ComboBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
                                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                                      materialDesign:HintAssist.Hint="物料分类 *"
+                                      materialDesign:HintAssist.Hint="物料分类 * (测试版)"
                                       ItemsSource="{Binding MaterialCategories}"
                                       DisplayMemberPath="CategoryName"
                                       SelectedValuePath="Id"
                                       SelectedValue="{Binding MaterialCategoryId}"
                                       Margin="0,0,0,15"
                                       Height="60"/>
-
+            
+-->
                             <!-- 状态 -->
                             <ComboBox Grid.Row="4" Grid.Column="0"
                                       Style="{StaticResource MaterialDesignOutlinedComboBox}"

@@ -309,7 +309,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
         }
 
         /// <summary>
-        /// 物料分类列表
+        /// 物料分类列表（树形结构）
         /// </summary>
         public ObservableCollection<MaterialCategory> MaterialCategories
         {
@@ -397,17 +397,71 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Material
         /// <summary>
         /// 加载物料分类数据
         /// </summary>
-        private void LoadMaterialCategories()
+        private async void LoadMaterialCategories()
         {
-            var categories = MaterialCategory.GetMockData();
-            var flatCategories = GetAllCategories(categories);
-            
-            MaterialCategories.Clear();
-            foreach (var category in flatCategories)
+            try
             {
-                MaterialCategories.Add(category);
+                System.Diagnostics.Debug.WriteLine("开始加载物料分类数据...");
+                var response = await _materialService.GetMaterialCategoryTreeAsync();
+                
+                System.Diagnostics.Debug.WriteLine($"API响应: IsSuc={response.IsSuc}, Code={response.Code}, Msg={response.Msg}");
+                System.Diagnostics.Debug.WriteLine($"数据数量: {response.Data?.Count ?? 0}");
+                
+                if (response.IsSuc && response.Data != null)
+                {
+                    // 直接使用转换后的树形结构数据
+                    MaterialCategories.Clear();
+                    foreach (var category in response.Data)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"添加分类: {category.CategoryName} (ID: {category.Id})");
+                        MaterialCategories.Add(category);
+                    }
+                    
+                    System.Diagnostics.Debug.WriteLine($"MaterialCategories总数: {MaterialCategories.Count}");
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show($"加载物料分类失败：{response.Msg}", "提示", 
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    
+                    // 如果API失败，使用模拟数据
+                    LoadMockData();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"加载物料分类异常：{ex.Message}", "错误", 
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                
+                System.Diagnostics.Debug.WriteLine($"加载异常: {ex.Message}");
+                
+                // 异常时使用模拟数据
+                LoadMockData();
             }
         }
+
+        /// <summary>
+        /// 加载模拟数据
+        /// </summary>
+        private void LoadMockData()
+        {
+            System.Diagnostics.Debug.WriteLine("使用模拟数据...");
+            var categories = MaterialCategory.GetMockData();
+            
+            MaterialCategories.Clear();
+            foreach (var category in categories)
+            {
+                System.Diagnostics.Debug.WriteLine($"添加模拟分类: {category.CategoryName} (ID: {category.Id}, Level: {category.Level})");
+                MaterialCategories.Add(category);
+            }
+            
+            System.Diagnostics.Debug.WriteLine($"模拟数据总数: {MaterialCategories.Count}");
+            
+            // 触发属性更改通知，确保UI更新
+            OnPropertyChanged(nameof(MaterialCategories));
+        }
+
+
 
         /// <summary>
         /// 获取所有分类（扁平化）
