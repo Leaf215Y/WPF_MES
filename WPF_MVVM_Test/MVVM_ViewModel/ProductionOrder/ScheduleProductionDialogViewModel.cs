@@ -4,14 +4,20 @@ using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Runtime.CompilerServices;
+using System.Linq;
 using WPF_MVVM_Test.MVVM_Model.ProductionOrder;
+using WPF_MVVM_Test.MVVM_Model.Process;
 using WPF_MVVM_Test.Services.ProductionOrder;
+using WPF_MVVM_Test.MVVM_Services;
+using WPF_MVVM_Test.MVVM_ViewModel;
+using ProductionOrderService = WPF_MVVM_Test.Services.ProductionOrder.ProductionOrderService;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 {
     public class ScheduleProductionDialogViewModel : INotifyPropertyChanged
     {
         private readonly ProductionOrderService _productionOrderService;
+        private readonly ProcessService _processService;
         private readonly ProductionOrderModel _originalOrder;
         private bool _dialogResult;
         private string _orderNumber = string.Empty;
@@ -24,6 +30,27 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         private DateTime _planStartTime = DateTime.Today;
         private DateTime _planEndTime = DateTime.Today.AddDays(7);
         private string _remark = string.Empty;
+        private ProcessStepModel? _selectedProcessStep;
+        private string _processRouteNumber = string.Empty;
+        private string _processRouteName = string.Empty;
+
+        public ScheduleProductionDialogViewModel(ProductionOrderModel order)
+        {
+            _originalOrder = order;
+            _productionOrderService = new ProductionOrderService();
+            _processService = new ProcessService();
+            
+            // 填充基础信息
+            FillBasicInfo();
+            
+            // 加载工序数据
+            _ = LoadProcessStepsAsync();
+            // 加载工艺路线信息
+            _ = LoadProcessRoutingAsync();
+            // 加载物料清单
+            _ = LoadMaterialsAsync();
+            InitializeCommands();
+        }
 
         #region 基础信息属性（只读）
         public string OrderNumber
@@ -109,28 +136,193 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         }
         #endregion
 
+        #region 工艺路线属性
+        /// <summary>
+        /// 工艺路线编号
+        /// </summary>
+        public string ProcessRouteNumber
+        {
+            get => _processRouteNumber;
+            set { _processRouteNumber = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// 工艺路线名称
+        /// </summary>
+        public string ProcessRouteName
+        {
+            get => _processRouteName;
+            set { _processRouteName = value; OnPropertyChanged(); }
+        }
+        #endregion
+
+        #region 工艺流程属性
+        /// <summary>
+        /// 工序列表
+        /// </summary>
+        public ObservableCollection<ProcessStepModel> ProcessSteps { get; set; } = new ObservableCollection<ProcessStepModel>();
+
+        /// <summary>
+        /// 当前选中的工序
+        /// </summary>
+        public ProcessStepModel? SelectedProcessStep
+        {
+            get => _selectedProcessStep;
+            set
+            {
+                if (_selectedProcessStep != value)
+                {
+                    _selectedProcessStep = value;
+                    OnPropertyChanged();
+                    
+                    // 选中工序变化时，加载对应的任务信息
+                    if (value != null)
+                    {
+                        _ = LoadTasksAsync();
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 任务列表
+        /// </summary>
+        public ObservableCollection<ProcessTaskModel> Tasks { get; set; } = new ObservableCollection<ProcessTaskModel>();
+        #endregion
+
+        #region 命令
+        public ICommand SelectProcessStepCommand { get; private set; } = null!;
+        public ICommand ConfirmCommand { get; private set; } = null!;
+        public ICommand CancelCommand { get; private set; } = null!;
+        public ICommand AddTaskCommand { get; private set; } = null!;
+        public ICommand EditTaskCommand { get; private set; } = null!;
+        public ICommand DeleteTaskCommand { get; private set; } = null!;
+
+        private void InitializeCommands()
+        {
+            SelectProcessStepCommand = new RelayCommand<ProcessStepModel>(SelectProcessStep);
+            ConfirmCommand = new RelayCommand(ConfirmSchedule);
+            CancelCommand = new RelayCommand(CancelSchedule);
+            AddTaskCommand = new RelayCommand(AddTask);
+            EditTaskCommand = new RelayCommand<ProcessTaskModel>(EditTask);
+            DeleteTaskCommand = new RelayCommand<ProcessTaskModel>(DeleteTask);
+        }
+
+        private void SelectProcessStep(ProcessStepModel? processStep)
+        {
+            if (processStep == null) return;
+
+            // 更新选中状态
+            foreach (var step in ProcessSteps)
+            {
+                step.IsSelected = (step == processStep);
+            }
+            
+            SelectedProcessStep = processStep;
+        }
+
+        private void ConfirmSchedule()
+        {
+            // TODO: 实现排产确认逻辑
+            DialogResult = true;
+        }
+
+        private void CancelSchedule()
+        {
+            DialogResult = false;
+        }
+
+        private void AddTask()
+        {
+            try
+            {
+                if (SelectedProcessStep == null)
+                {
+                    System.Windows.MessageBox.Show("请先选择一个工序", "提示", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    return;
+                }
+
+                var addTaskDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.AddTaskDialog(
+                    _originalOrder.Id, 
+                    SelectedProcessStep.Id, 
+                    ProcessRouteNumber);
+
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    addTaskDialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+
+                if (addTaskDialog.ShowDialog() == true)
+                {
+                    var newTask = addTaskDialog.GetNewTask();
+                    if (newTask != null)
+                    {
+                        // 设置序号
+                        newTask.SequenceNo = Tasks.Count + 1;
+                        
+                        // 添加到任务列表
+                        Tasks.Add(newTask);
+                        
+                        System.Windows.MessageBox.Show("任务添加成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"添加任务失败：{ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        private void EditTask(ProcessTaskModel? task)
+        {
+            if (task == null) return;
+
+            try
+            {
+                // TODO: 实现编辑任务功能
+                System.Windows.MessageBox.Show("编辑任务功能待实现", "提示", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"编辑任务失败：{ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        private void DeleteTask(ProcessTaskModel? task)
+        {
+            if (task == null) return;
+
+            try
+            {
+                var result = System.Windows.MessageBox.Show("确定要删除这个任务吗？", "确认删除", 
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+                
+                if (result == System.Windows.MessageBoxResult.Yes)
+                {
+                    Tasks.Remove(task);
+                    
+                    // 重新排序序号
+                    for (int i = 0; i < Tasks.Count; i++)
+                    {
+                        Tasks[i].SequenceNo = i + 1;
+                    }
+                    
+                    System.Windows.MessageBox.Show("任务删除成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"删除任务失败：{ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+        #endregion
+
         public ObservableCollection<BomItem> BomItems { get; set; } = new ObservableCollection<BomItem>();
 
         public bool DialogResult
         {
             get => _dialogResult;
-            set
-            {
-                _dialogResult = value;
-                OnPropertyChanged();
-            }
-        }
-
-        public ScheduleProductionDialogViewModel(ProductionOrderModel order)
-        {
-            _originalOrder = order;
-            _productionOrderService = new ProductionOrderService();
-            
-            // 反填基础信息
-            FillBasicInfo();
-            
-            // 异步加载物料信息
-            _ = LoadMaterialsAsync();
+            set { _dialogResult = value; OnPropertyChanged(); }
         }
 
         private void FillBasicInfo()
@@ -170,6 +362,195 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 
                 // 清空备注，让用户输入新的排产备注
                 Remark = string.Empty;
+            }
+        }
+
+        private async Task LoadProcessStepsAsync()
+        {
+            try
+            {
+                // 使用测试数据，因为API可能还没有实现
+                LoadTestProcessSteps();
+                
+                // 如果有API，可以取消注释下面的代码
+                /*
+                var response = await _processService.GetProductionOrderProcessesAsync(_originalOrder.Id);
+                
+                if (response.IsSuc && response.Data?.Data != null)
+                {
+                    ProcessSteps.Clear();
+                    
+                    foreach (var step in response.Data.Data)
+                    {
+                        ProcessSteps.Add(step);
+                    }
+                    
+                    // 默认选中第一个工序
+                    if (ProcessSteps.Count > 0)
+                    {
+                        SelectedProcessStep = ProcessSteps.First();
+                    }
+                }
+                */
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"加载工序信息失败: {ex.Message}");
+                // 如果API调用失败，使用测试数据
+                LoadTestProcessSteps();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试工序数据
+        /// </summary>
+        private void LoadTestProcessSteps()
+        {
+            ProcessSteps.Clear();
+            
+            var testSteps = new[]
+            {
+                new ProcessStepModel { Id = "1", ProcessStepName = "原料预处理" },
+                new ProcessStepModel { Id = "2", ProcessStepName = "主加工" },
+                new ProcessStepModel { Id = "3", ProcessStepName = "精加工" },
+                new ProcessStepModel { Id = "4", ProcessStepName = "检验" },
+                new ProcessStepModel { Id = "5", ProcessStepName = "包装" }
+            };
+            
+            foreach (var step in testSteps)
+            {
+                ProcessSteps.Add(step);
+            }
+            
+            // 默认选中第一个工序
+            if (ProcessSteps.Count > 0)
+            {
+                SelectedProcessStep = ProcessSteps.First();
+            }
+        }
+
+        private async Task LoadProcessRoutingAsync()
+        {
+            try
+            {
+                // 使用测试数据，因为API可能还没有实现
+                LoadTestProcessRouting();
+                
+                // 如果有API，可以取消注释下面的代码
+                /*
+                var response = await _productionOrderService.GetProductionOrderRoutingAsync(_originalOrder.Id);
+                
+                if (response.IsSuc && response.Data != null)
+                {
+                    ProcessRouteNumber = response.Data.ProcessRouteNumber ?? string.Empty;
+                    ProcessRouteName = response.Data.ProcessRouteName ?? string.Empty;
+                }
+                */
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"加载工艺路线信息失败: {ex.Message}");
+                // 如果API调用失败，使用测试数据
+                LoadTestProcessRouting();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试工艺路线数据
+        /// </summary>
+        private void LoadTestProcessRouting()
+        {
+            ProcessRouteNumber = "GY20241201001";
+            ProcessRouteName = "新产品工艺路线";
+        }
+
+        private async Task LoadTasksAsync()
+        {
+            try
+            {
+                if (SelectedProcessStep != null)
+                {
+                    // 使用测试数据
+                    LoadTestTasks();
+                    
+                    // 如果有API，可以取消注释下面的代码
+                    /*
+                    var response = await _processService.GetProcessStepTasksAsync(
+                        SelectedProcessStep.Id, _originalOrder.Id);
+                    
+                    if (response.IsSuc && response.Data?.Data != null)
+                    {
+                        Tasks.Clear();
+                        
+                        foreach (var task in response.Data.Data)
+                        {
+                            Tasks.Add(task);
+                        }
+                    }
+                    */
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"加载任务信息失败: {ex.Message}");
+                // 如果API调用失败，使用测试数据
+                LoadTestTasks();
+            }
+        }
+
+        /// <summary>
+        /// 加载测试任务数据
+        /// </summary>
+        private void LoadTestTasks()
+        {
+            Tasks.Clear();
+            
+            var testTasks = new[]
+            {
+                new ProcessTaskModel 
+                { 
+                    Id = "1", 
+                    SequenceNo = 1, 
+                    TaskId = "RWBH001", 
+                    TaskName = "任务一", 
+                    StationName = "站点一", 
+                    StationId = "zd0001", 
+                    PlannedQuantity = 50, 
+                    PlannedStartTime = DateTime.Now.AddHours(1), 
+                    PlannedEndTime = DateTime.Now.AddHours(3),
+                    TaskColor = "#1890FF"
+                },
+                new ProcessTaskModel 
+                { 
+                    Id = "2", 
+                    SequenceNo = 2, 
+                    TaskId = "RWBH002", 
+                    TaskName = "任务二", 
+                    StationName = "站点二", 
+                    StationId = "zd0002", 
+                    PlannedQuantity = 60, 
+                    PlannedStartTime = DateTime.Now.AddHours(3), 
+                    PlannedEndTime = DateTime.Now.AddHours(5),
+                    TaskColor = "#52C41A"
+                },
+                new ProcessTaskModel 
+                { 
+                    Id = "3", 
+                    SequenceNo = 3, 
+                    TaskId = "RWBH003", 
+                    TaskName = "任务三", 
+                    StationName = "站点三", 
+                    StationId = "zd0003", 
+                    PlannedQuantity = 40, 
+                    PlannedStartTime = DateTime.Now.AddHours(5), 
+                    PlannedEndTime = DateTime.Now.AddHours(7),
+                    TaskColor = "#FA8C16"
+                }
+            };
+            
+            foreach (var task in testTasks)
+            {
+                Tasks.Add(task);
             }
         }
 

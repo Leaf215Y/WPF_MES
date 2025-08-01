@@ -235,9 +235,9 @@
                             
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
                                     <TextBlock Text="工艺路线名称：" Margin="20,0,5,0"/>
-                                    <TextBlock Text="{Binding ProcessRoute.RouteName}" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding ProcessRouteName}" FontWeight="Bold"/>
                                     <TextBlock Text="工艺路线编号：" Margin="40,0,5,0"/>
-                                    <TextBlock Text="{Binding ProcessRoute.RouteCode}" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding ProcessRouteNumber}" FontWeight="Bold"/>
                                 </StackPanel>
                             
                                 <Border Grid.Column="2" Background="#FFA500" CornerRadius="10" Padding="5,2">
@@ -245,9 +245,9 @@
                                 </Border>
                             </Grid>
 
-                            <!-- 工序选项卡 -->
+                            <!-- 工序导航 -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                                <ItemsControl ItemsSource="{Binding ProcessItems}">
+                                <ItemsControl ItemsSource="{Binding ProcessSteps}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Orientation="Horizontal"/>
@@ -255,28 +255,33 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{Binding IsSelected, Converter={StaticResource BooleanToBackgroundConverter}}" 
-                                                    BorderBrush="#1890FF" 
-                                                    BorderThickness="{Binding IsSelected, Converter={StaticResource BooleanToBorderThicknessConverter}}"
-                                                    CornerRadius="20" 
-                                                    Padding="15,8" 
-                                                    Margin="0,0,10,0"
-                                                    Cursor="Hand">
-                                                <Border.InputBindings>
-                                                    <MouseBinding Command="{Binding DataContext.SelectProcessCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
-                                                                 CommandParameter="{Binding}" 
-                                                                 MouseAction="LeftClick"/>
-                                                </Border.InputBindings>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Border Background="#1890FF" CornerRadius="10" Width="20" Height="20" Margin="0,0,8,0">
-                                                        <TextBlock Text="{Binding Sequence}" Foreground="White" FontSize="12" 
-                                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding ProcessName}" 
-                                                              Foreground="{Binding IsSelected, Converter={StaticResource BooleanToForegroundConverter}}"
-                                                              FontWeight="{Binding IsSelected, Converter={StaticResource BooleanToFontWeightConverter}}"/>
-                                                </StackPanel>
-                                            </Border>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="{Binding ProcessStepName}" 
+                                                        Command="{Binding DataContext.SelectProcessStepCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="{Binding IsSelected, Converter={StaticResource BooleanToBackgroundConverter}}"
+                                                        Foreground="{Binding IsSelected, Converter={StaticResource BooleanToForegroundConverter}}"
+                                                        BorderThickness="0"
+                                                        Padding="15,8"
+                                                        Margin="0,0,10,0"
+                                                        Cursor="Hand"
+                                                        FontSize="14"
+                                                        FontWeight="Medium">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}" 
+                                                                    CornerRadius="4" 
+                                                                    Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                                
+                                                <!-- 箭头分隔符 -->
+                                                <TextBlock Text="→" FontSize="16" Foreground="#BFBFBF" 
+                                                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -285,7 +290,7 @@
                             <!-- 操作按钮 -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
                                 <Button Content="新增" Background="#1890FF" Foreground="White" BorderThickness="0" 
-                                        Padding="15,8" Margin="0,0,10,0">
+                                        Padding="15,8" Margin="0,0,10,0" Command="{Binding AddTaskCommand}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" 
@@ -297,7 +302,7 @@
                                     </Button.Template>
                                 </Button>
                                 <Button Content="编辑" Background="Transparent" Foreground="#1890FF" BorderBrush="#1890FF" BorderThickness="1" 
-                                        Padding="15,8" Margin="0,0,10,0">
+                                        Padding="15,8" Margin="0,0,10,0" Command="{Binding EditTaskCommand}" CommandParameter="{Binding SelectedItem, ElementName=TasksDataGrid}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" 
@@ -311,7 +316,7 @@
                                     </Button.Template>
                                 </Button>
                                 <Button Content="删除" Background="Transparent" Foreground="#1890FF" BorderBrush="#1890FF" BorderThickness="1" 
-                                        Padding="15,8">
+                                        Padding="15,8" Command="{Binding DeleteTaskCommand}" CommandParameter="{Binding SelectedItem, ElementName=TasksDataGrid}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" 
@@ -327,7 +332,7 @@
                             </StackPanel>
 
                             <!-- 任务列表 -->
-                            <DataGrid ItemsSource="{Binding SelectedProcess.Tasks}" 
+                            <DataGrid x:Name="TasksDataGrid" ItemsSource="{Binding Tasks}" 
                                       AutoGenerateColumns="False" 
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
@@ -335,7 +340,8 @@
                                       GridLinesVisibility="Horizontal"
                                       HeadersVisibility="Column"
                                       Height="200"
-                                      Background="White">
+                                      Background="White"
+                                      SelectionMode="Single">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="" Width="40">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -344,18 +350,18 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="60"/>
-                                    <DataGridTextColumn Header="任务编号" Binding="{Binding TaskCode}" Width="100"/>
+                                    <DataGridTextColumn Header="序号" Binding="{Binding SequenceNo}" Width="60"/>
+                                    <DataGridTextColumn Header="任务编号" Binding="{Binding TaskId}" Width="100"/>
                                     <DataGridTextColumn Header="任务名称" Binding="{Binding TaskName}" Width="100"/>
                                     <DataGridTextColumn Header="站点名称" Binding="{Binding StationName}" Width="100"/>
-                                    <DataGridTextColumn Header="站点编号" Binding="{Binding StationCode}" Width="100"/>
-                                    <DataGridTextColumn Header="计划数量" Binding="{Binding PlanQuantity}" Width="80"/>
-                                    <DataGridTextColumn Header="计划开工时间" Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
-                                    <DataGridTextColumn Header="计划完工时间" Binding="{Binding PlanEndTime, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
+                                    <DataGridTextColumn Header="站点编号" Binding="{Binding StationId}" Width="100"/>
+                                    <DataGridTextColumn Header="计划数量" Binding="{Binding PlannedQuantity}" Width="80"/>
+                                    <DataGridTextColumn Header="计划开工时间" Binding="{Binding PlannedStartTime, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
+                                    <DataGridTextColumn Header="计划完工时间" Binding="{Binding PlannedEndTime, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
                                     <DataGridTemplateColumn Header="任务颜色" Width="80">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Rectangle Fill="#1890FF" Width="20" Height="15" RadiusX="2" RadiusY="2"/>
+                                                <Border Width="20" Height="15" Background="{Binding TaskColor}" CornerRadius="2"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

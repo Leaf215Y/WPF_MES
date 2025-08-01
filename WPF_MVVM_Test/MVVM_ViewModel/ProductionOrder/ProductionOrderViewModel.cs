@@ -131,6 +131,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         public ICommand RecallSelectedCommand { get; private set; }
         public ICommand ScheduleProductionCommand { get; private set; }
         public ICommand ViewProductionCommand { get; private set; }
+        public ICommand ProcessFlowCommand { get; private set; }
 
         #endregion
 
@@ -152,6 +153,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             
             ScheduleProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ScheduleProduction(order));
             ViewProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ViewProduction(order));
+            ProcessFlowCommand = new RelayCommand<ProductionOrderModel>(async (order) => await OpenProcessFlow(order));
         }
 
         private void InitializeData()
@@ -506,6 +508,30 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             catch (Exception ex)
             {
                 MessageBox.Show($"打开工单详情失败：{ex.Message}", "错误",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task OpenProcessFlow(ProductionOrderModel order)
+        {
+            if (order == null) return;
+
+            try
+            {
+                // 创建并显示工艺流程对话框
+                var processFlowDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.ProcessFlowDialog(order);
+                
+                // 设置父窗口
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    processFlowDialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                processFlowDialog.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"打开工艺流程失败：{ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

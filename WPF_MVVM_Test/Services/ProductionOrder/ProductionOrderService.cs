@@ -65,6 +65,52 @@ namespace WPF_MVVM_Test.Services.ProductionOrder
                 };
             }
         }
+
+        /// <summary>
+        /// 获取生产工单工艺路线
+        /// </summary>
+        /// <param name="productionOrderId">生产工单ID</param>
+        /// <param name="includeDeleted">是否包含已删除</param>
+        /// <returns></returns>
+        public async Task<ProductionOrderRoutingResponse> GetProductionOrderRoutingAsync(string productionOrderId, bool includeDeleted = true)
+        {
+            try
+            {
+                var url = $"http://localhost:64922/api/ProductionOrder/GetProductionOrderRouting/routing/{productionOrderId}?includeDeleted={includeDeleted}";
+                
+                System.Diagnostics.Debug.WriteLine($"请求工艺路线URL: {url}");
+                
+                var response = await _httpClient.GetAsync(url);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    var jsonString = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"工艺路线API响应: {jsonString}");
+                    
+                    var result = JsonSerializer.Deserialize<ProductionOrderRoutingResponse>(jsonString, _jsonOptions);
+                    return result ?? new ProductionOrderRoutingResponse { IsSuc = false, Msg = "数据解析失败" };
+                }
+                else
+                {
+                    return new ProductionOrderRoutingResponse
+                    {
+                        IsSuc = false,
+                        Code = (int)response.StatusCode,
+                        Msg = $"请求失败: {response.ReasonPhrase}"
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"获取工艺路线异常: {ex.Message}");
+                return new ProductionOrderRoutingResponse
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"请求异常: {ex.Message}"
+                };
+            }
+        }
     }
 }
 

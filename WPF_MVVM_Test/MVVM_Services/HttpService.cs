@@ -109,6 +109,91 @@ namespace WPF_MVVM_Test.MVVM_Services
             }
         }
 
+        public async Task<ApiResponse<T>> PutAsync<T>(string url, object data)
+        {
+            try
+            {
+                var json = JsonSerializer.Serialize(data, _jsonOptions);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                
+                var response = await _httpClient.PutAsync(url, content);
+                response.EnsureSuccessStatusCode();
+                
+                var responseContent = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiResponse<T>>(responseContent, _jsonOptions);
+                
+                return result;
+            }
+            catch (HttpRequestException ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"HTTP请求错误: {ex.Message}"
+                };
+            }
+            catch (JsonException ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"JSON解析错误: {ex.Message}"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"未知错误: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<ApiResponse<T>> DeleteAsync<T>(string url)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync(url);
+                response.EnsureSuccessStatusCode();
+                
+                var content = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiResponse<T>>(content, _jsonOptions);
+                
+                return result;
+            }
+            catch (HttpRequestException ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"HTTP请求错误: {ex.Message}"
+                };
+            }
+            catch (JsonException ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"JSON解析错误: {ex.Message}"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"未知错误: {ex.Message}"
+                };
+            }
+        }
+
         public void Dispose()
         {
             _httpClient?.Dispose();

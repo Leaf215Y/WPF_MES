@@ -254,7 +254,7 @@
                         </DataGridTemplateColumn>
                         
                         <!-- 操作列 -->
-                        <DataGridTemplateColumn Header="操作" Width="150" IsReadOnly="True">
+                        <DataGridTemplateColumn Header="操作" Width="200" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -281,6 +281,18 @@
                                                 FontSize="12"
                                                 Visibility="{Binding CanSchedule, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                 Command="{Binding DataContext.ScheduleProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
+                                                CommandParameter="{Binding}"/>
+                                        
+                                        <!-- 工艺流程按钮 -->
+                                        <Button Content="⚙️ 工艺流程" 
+                                                Background="#722ED1" 
+                                                Foreground="White" 
+                                                BorderThickness="0" 
+                                                Padding="8,4" 
+                                                Margin="2" 
+                                                Cursor="Hand" 
+                                                FontSize="12"
+                                                Command="{Binding DataContext.ProcessFlowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
                                                 CommandParameter="{Binding}"/>
                                     </StackPanel>
                                 </DataTemplate>

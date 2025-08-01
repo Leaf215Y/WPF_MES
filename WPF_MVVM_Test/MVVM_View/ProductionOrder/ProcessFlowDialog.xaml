@@ -1,0 +1,15 @@
+<Window x:Class="WPF_MVVM_Test.MVVM_View.ProductionOrder.ProcessFlowDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.ProductionOrder"
+        xmlns:process="clr-namespace:WPF_MVVM_Test.MVVM_View.Process_process"
+        mc:Ignorable="d"
+        Title="工艺流程" Height="900" Width="1400" MinHeight="800" MinWidth="1200"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize">
+
+    <Grid>
+        <process:ProcessFlowControl x:Name="ProcessFlowControl"/>
+    </Grid>
+</Window> 
