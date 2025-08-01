@@ -11,6 +11,7 @@
         xmlns:bom="clr-namespace:WPF_MVVM_Test.MVVM_View.Bom"
         xmlns:material="clr-namespace:WPF_MVVM_Test.MVVM_View.Material"
         xmlns:process="clr-namespace:WPF_MVVM_Test.MVVM_View.Process_process"
+        xmlns:lmz="clr-namespace:WPF_MVVM_Test.MVVM_View.LMZWorkSchedule"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="MES管理系统"
@@ -236,6 +237,19 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+
+                    <!-- 新增：报工质检菜单项 -->
+                    <Button Command="{Binding ShowWorkReportQualityCommand}"
+                            Content="🔍 报工质检"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
                     <Button Command="{Binding ShowAiChatCommand}"
                             Content="🤖 AI助手"
@@ -361,6 +375,11 @@
                         <!-- 工艺路线管理页面 -->
                         <ContentControl Visibility="{Binding IsProcessRoutePageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <process:ProcessRouteManagement/>
+                        </ContentControl>
+
+                        <!-- 报工质检页面 -->
+                        <ContentControl Visibility="{Binding IsWorkReportQualityPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <lmz:WorkReportQuality/>
                         </ContentControl>
 
                         <!-- AI聊天页面 -->

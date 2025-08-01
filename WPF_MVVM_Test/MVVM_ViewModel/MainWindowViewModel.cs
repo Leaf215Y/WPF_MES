@@ -122,6 +122,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
             ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
             ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
+            
+            // 新增：报工质检命令初始化
+            ShowWorkReportQualityCommand = CreateCommand(() => CurrentPage = "报工质检");
+            
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -318,6 +322,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsAiChatPageVisible));
                 OnPropertyChanged(nameof(IsDataExportPageVisible));
                 OnPropertyChanged(nameof(IsProcessRoutePageVisible));
+                
+                // 新增：报工质检页面可见性通知
+                OnPropertyChanged(nameof(IsWorkReportQualityPageVisible));
+                
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }
@@ -337,6 +345,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowAiChatCommand { get; }
         public ICommand ShowDataExportCommand { get; }
         public ICommand ShowProcessRouteCommand { get; }
+
+        /// <summary>
+        /// 报工质检页面显示命令
+        /// </summary>
+        public ICommand ShowWorkReportQualityCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -435,6 +448,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 工艺路线管理页面是否可见
         /// </summary>
         public bool IsProcessRoutePageVisible => CurrentPage == "工艺路线管理";
+
+        /// <summary>
+        /// 报工质检页面是否可见
+        /// </summary>
+        public bool IsWorkReportQualityPageVisible => CurrentPage == "报工质检";
 
         /// <summary>
         /// 系统设置页面是否可见
