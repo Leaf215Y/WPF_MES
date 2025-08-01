@@ -17,9 +17,12 @@
 
 	<ItemGroup>
 		<Folder Include="MVVM_Model\Material\" />
+		<Folder Include="MVVM_Model\WorkSchedule\" />
 		<Folder Include="MVVM_ViewModel\Material\" />
+		<Folder Include="MVVM_ViewModel\WorkSchedule\" />
 		<Folder Include="MVVM_View\Material\" />
 		<Folder Include="Services\Material\" />
+		<Folder Include="Services\WorkSchedule\" />
 	</ItemGroup>
 
 </Project>

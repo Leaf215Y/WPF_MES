@@ -3,45 +3,348 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:WPF_MVVM_Test.MVVM_View.LMZWorkSchedule"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="600" d:DesignWidth="1200">
+
+    <UserControl.DataContext>
+        <vm:WorkReportQualityViewModel/>
+    </UserControl.DataContext>
+
     <Grid Background="White">
-        <!-- 报工质检页面内容 -->
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <!-- 页面标题 -->
-            <TextBlock Text="🔍 报工质检" 
-                       FontSize="32" 
-                       FontWeight="Bold" 
-                       HorizontalAlignment="Center" 
-                       Margin="0,0,0,30"
-                       Foreground="#2E3440"/>
-            
-            <!-- 主要内容显示 -->
-            <Border Background="#F8F9FA" 
-                    BorderBrush="#E9ECEF" 
-                    BorderThickness="2" 
-                    CornerRadius="10" 
-                    Padding="40,30">
-                <TextBlock Text="这是报工质检" 
-                           FontSize="24" 
-                           FontWeight="Medium"
-                           HorizontalAlignment="Center" 
-                           Foreground="#495057"/>
-            </Border>
-            
-            <!-- 功能说明 -->
-            <TextBlock Text="报工质检功能模块" 
-                       FontSize="16" 
-                       HorizontalAlignment="Center" 
-                       Foreground="#6C757D" 
-                       Margin="0,20,0,0"/>
-            
-            <TextBlock Text="用于管理生产报工和质量检验相关业务" 
-                       FontSize="14" 
-                       HorizontalAlignment="Center" 
-                       Foreground="#ADB5BD" 
-                       Margin="0,5,0,0"/>
-        </StackPanel>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><!-- 搜索区域 -->
+            <RowDefinition Height="*"/><!-- 数据表格区域 -->
+            <RowDefinition Height="Auto"/><!-- 分页区域 -->
+        </Grid.RowDefinitions>
+
+        <!-- 搜索区域 -->
+        <materialDesign:Card Grid.Row="0" Margin="10" Padding="15">
+            <StackPanel>
+                <TextBlock Text="报工质检" 
+                           FontSize="20" 
+                           FontWeight="Bold" 
+                           Margin="0,0,0,15"
+                           Foreground="#2E3440"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 工单名称搜索 -->
+                    <TextBox Grid.Column="0"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             materialDesign:HintAssist.Hint="工单名称"
+                             Text="{Binding OrderNameFilter, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,10,0"
+                             Height="60"/>
+
+                    <!-- 状态搜索 -->
+                    <ComboBox Grid.Column="1"
+                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                              materialDesign:HintAssist.Hint="状态"
+                              Text="{Binding StatusFilter, UpdateSourceTrigger=PropertyChanged}"
+                              IsEditable="True"
+                              Margin="0,0,10,0"
+                              Height="60">
+                        <ComboBoxItem Content="待检验"/>
+                        <ComboBoxItem Content="检验中"/>
+                        <ComboBoxItem Content="已完成"/>
+                        <ComboBoxItem Content="不合格"/>
+                    </ComboBox>
+
+                    <!-- 搜索按钮 -->
+                    <Button Grid.Column="2"
+                            Command="{Binding SearchCommand}"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Content="搜索"
+                            Height="40"
+                            Width="70"
+                            Margin="0,0,10,0"/>
+
+                    <!-- 刷新按钮 -->
+                    <Button Grid.Column="3"
+                            Command="{Binding RefreshCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="刷新"
+                            Height="40"
+                            Width="70"/>
+                </Grid>
+            </StackPanel>
+        </materialDesign:Card>
+
+        <!-- 数据表格区域 -->
+        <materialDesign:Card Grid.Row="1" Margin="10,0,10,10">
+            <Grid>
+                <!-- 加载指示器 -->
+                <ProgressBar IsIndeterminate="True" 
+                             VerticalAlignment="Top"
+                             Height="4">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+
+                <!-- 无数据提示 -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsLoading}" Value="False"/>
+                                        <Condition Binding="{Binding WorkReportQualityItems.Count}" Value="0"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <materialDesign:PackIcon Kind="ClipboardCheckMultipleOutline" 
+                                             Width="64" 
+                                             Height="64" 
+                                             Foreground="#CCCCCC"
+                                             Margin="0,0,0,20"/>
+                    <TextBlock Text="暂无报工质检数据" 
+                               FontSize="16" 
+                               Foreground="#999999"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="请尝试调整搜索条件或刷新数据" 
+                               FontSize="12" 
+                               Foreground="#CCCCCC"
+                               HorizontalAlignment="Center"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+
+                <!-- 数据表格 -->
+                <DataGrid ItemsSource="{Binding WorkReportQualityItems}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column"
+                          SelectionMode="Single"
+                          AlternatingRowBackground="#F8F9FA"
+                          FontSize="12">
+
+                    <DataGrid.Columns>
+                        <!-- 工单编号 -->
+                        <DataGridTextColumn Header="工单编号" 
+                                            Binding="{Binding OrderNumber}" 
+                                            Width="150"/>
+
+                        <!-- 工单名称 -->
+                        <DataGridTextColumn Header="工单名称" 
+                                            Binding="{Binding OrderName}" 
+                                            Width="200"/>
+
+                        <!-- 检验名称 -->
+                        <DataGridTextColumn Header="检验名称" 
+                                            Binding="{Binding InspectionName}" 
+                                            Width="120"/>
+
+                        <!-- 检验类型 -->
+                        <DataGridTextColumn Header="检验类型" 
+                                            Binding="{Binding InspectionType}" 
+                                            Width="100"/>
+
+                        <!-- 状态 -->
+                        <DataGridTemplateColumn Header="状态" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="10" Padding="8,2">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#E3F2FD"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="待检验">
+                                                        <Setter Property="Background" Value="#FFF3E0"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="检验中">
+                                                        <Setter Property="Background" Value="#E8F5E8"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="已完成">
+                                                        <Setter Property="Background" Value="#E3F2FD"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="不合格">
+                                                        <Setter Property="Background" Value="#FFEBEE"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Status}" 
+                                                   FontSize="10" 
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#1976D2"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="待检验">
+                                                            <Setter Property="Foreground" Value="#F57C00"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="检验中">
+                                                            <Setter Property="Foreground" Value="#388E3C"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="已完成">
+                                                            <Setter Property="Foreground" Value="#1976D2"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="不合格">
+                                                            <Setter Property="Foreground" Value="#D32F2F"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 工序名称 -->
+                        <DataGridTextColumn Header="工序名称" 
+                                            Binding="{Binding ProcessName}" 
+                                            Width="100"/>
+
+                        <!-- 检验员 -->
+                        <DataGridTextColumn Header="检验员" 
+                                            Binding="{Binding InspectorName}" 
+                                            Width="80"/>
+
+                        <!-- 报工数量 -->
+                        <DataGridTextColumn Header="报工数量" 
+                                            Binding="{Binding ReportedQuantity}" 
+                                            Width="80"/>
+
+                        <!-- 检验数量 -->
+                        <DataGridTextColumn Header="检验数量" 
+                                            Binding="{Binding TestedQuantity}" 
+                                            Width="80"/>
+
+                        <!-- 合格数量 -->
+                        <DataGridTextColumn Header="合格数量" 
+                                            Binding="{Binding QualifiedQuantity}" 
+                                            Width="80"/>
+
+                        <!-- 不合格数量 -->
+                        <DataGridTextColumn Header="不合格数量" 
+                                            Binding="{Binding UnqualifiedQuantity}" 
+                                            Width="90"/>
+
+                        <!-- 报工时间 -->
+                        <DataGridTextColumn Header="报工时间" 
+                                            Binding="{Binding ReportTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="130"/>
+
+                        <!-- 检验时间 -->
+                        <DataGridTextColumn Header="检验时间" 
+                                            Binding="{Binding InspectionTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="130"/>
+
+                        <!-- 规格 -->
+                        <DataGridTextColumn Header="规格" 
+                                            Binding="{Binding Specification}" 
+                                            Width="120"/>
+
+                        <!-- 单位 -->
+                        <DataGridTextColumn Header="单位" 
+                                            Binding="{Binding Unit}" 
+                                            Width="60"/>
+
+                        <!-- 备注 -->
+                        <DataGridTextColumn Header="备注" 
+                                            Binding="{Binding Remark}" 
+                                            Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </materialDesign:Card>
+
+        <!-- 分页区域 -->
+        <materialDesign:Card Grid.Row="2" Margin="10,0,10,10" Padding="15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 分页信息 -->
+                <TextBlock Grid.Column="0"
+                           Text="{Binding PageInfo}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="#666"/>
+
+                <!-- 分页控件 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 首页按钮 -->
+                    <Button Command="{Binding FirstPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="首页"
+                            Height="32"
+                            Width="60"
+                            Margin="0,0,5,0"
+                            FontSize="11"/>
+
+                    <!-- 上一页按钮 -->
+                    <Button Command="{Binding PreviousPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="上一页"
+                            Height="32"
+                            Width="70"
+                            Margin="0,0,5,0"
+                            FontSize="11"/>
+
+                    <TextBox Text="{Binding JumpToPage, UpdateSourceTrigger=PropertyChanged}"
+                             Width="40"
+                             Height="32"
+                             FontSize="11"
+                             TextAlignment="Center"
+                             VerticalContentAlignment="Center"
+                             Margin="0,0,5,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding GoToPageCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <TextBlock Text="页" 
+                               VerticalAlignment="Center" 
+                               FontSize="11" 
+                               Margin="0,0,5,0"/>
+
+                    <!-- 下一页按钮 -->
+                    <Button Command="{Binding NextPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="下一页"
+                            Height="32"
+                            Width="60"
+                            Margin="5,0,5,0"
+                            FontSize="11"/>
+
+                    <!-- 末页按钮 -->
+                    <Button Command="{Binding LastPageCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Content="末页"
+                            Height="32"
+                            Width="50"
+                            Margin="0,0,0,0"
+                            FontSize="11"/>
+                </StackPanel>
+            </Grid>
+        </materialDesign:Card>
     </Grid>
 </UserControl>
