@@ -413,4 +413,85 @@ namespace WPF_MVVM_Test.MVVM_Model.Process
         [JsonPropertyName("msg")]
         public string Msg { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// 批量添加任务请求模型
+    /// </summary>
+    public class BatchAddWorkOrderTasksRequest
+    {
+        [JsonPropertyName("tasks")]
+        public List<WorkOrderTaskRequest> Tasks { get; set; } = new List<WorkOrderTaskRequest>();
+    }
+
+    /// <summary>
+    /// 带DTO包装的批量添加任务请求模型
+    /// </summary>
+    public class BatchAddWorkOrderTasksDtoRequest
+    {
+        [JsonPropertyName("dto")]
+        public BatchAddWorkOrderTasksRequest Dto { get; set; } = new BatchAddWorkOrderTasksRequest();
+    }
+
+    /// <summary>
+    /// 工单任务请求模型
+    /// </summary>
+    public class WorkOrderTaskRequest
+    {
+        [JsonPropertyName("sequenceNumber")]
+        public int SequenceNumber { get; set; }
+
+        [JsonPropertyName("taskNumber")]
+        public string TaskNumber { get; set; } = string.Empty;
+
+        [JsonPropertyName("taskName")]
+        public string TaskName { get; set; } = string.Empty;
+
+        [JsonPropertyName("productionOrderId")]
+        public string ProductionOrderId { get; set; } = string.Empty;
+
+        [JsonPropertyName("stationName")]
+        public string StationName { get; set; } = string.Empty;
+
+        [JsonPropertyName("processCode")]
+        public string ProcessCode { get; set; } = string.Empty;
+
+        [JsonPropertyName("processName")]
+        public string ProcessName { get; set; } = string.Empty;
+
+        [JsonPropertyName("processFlow")]
+        public string ProcessFlow { get; set; } = string.Empty;
+
+        [JsonPropertyName("processType")]
+        public string ProcessType { get; set; } = string.Empty;
+
+        [JsonPropertyName("taskColor")]
+        public string TaskColor { get; set; } = string.Empty;
+
+        [JsonPropertyName("planQuantity")]
+        public decimal PlanQuantity { get; set; }
+
+        [JsonPropertyName("planStartTime")]
+        public DateTime PlanStartTime { get; set; }
+
+        [JsonPropertyName("planEndTime")]
+        public DateTime PlanEndTime { get; set; }
+
+        [JsonPropertyName("planDuration")]
+        public decimal PlanDuration { get; set; }
+
+        [JsonPropertyName("status")]
+        public string Status { get; set; } = string.Empty;
+
+        [JsonPropertyName("processRouteId")]
+        public Guid? ProcessRouteId { get; set; }
+
+        [JsonPropertyName("processStepId")]
+        public Guid? ProcessStepId { get; set; }
+
+        [JsonPropertyName("priority")]
+        public int Priority { get; set; }
+
+        [JsonPropertyName("remarks")]
+        public string Remarks { get; set; } = string.Empty;
+    }
 } 

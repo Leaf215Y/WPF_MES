@@ -372,6 +372,10 @@
 
                     <!-- 按钮区域 -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+                        <Button Content="🔧 直接测试" Width="100" Height="40" Margin="0,0,15,0"
+                                Style="{StaticResource SecondaryButtonStyle}" Command="{Binding DirectTestApiCommand}"/>
+                        <Button Content="🧪 测试API" Width="100" Height="40" Margin="0,0,15,0"
+                                Style="{StaticResource SecondaryButtonStyle}" Command="{Binding TestApiCommand}"/>
                         <Button Content="✅ 确定排产" Width="120" Height="40" Margin="0,0,15,0"
                                 Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ConfirmCommand}"/>
                         <Button Content="❌ 取消" Width="100" Height="40"

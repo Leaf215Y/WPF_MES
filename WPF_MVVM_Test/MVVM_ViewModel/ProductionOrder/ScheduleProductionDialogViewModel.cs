@@ -13,6 +13,8 @@ using WPF_MVVM_Test.MVVM_ViewModel;
 using ProductionOrderService = WPF_MVVM_Test.Services.ProductionOrder.ProductionOrderService;
 using System.Windows; // Added for MessageBox
 using System.Collections.Generic; // Added for Dictionary
+using WPF_MVVM_Test.MVVM_Model.WorkOrder; // Added for WorkOrderTaskRequest
+using WPF_MVVM_Test.MVVM_Model.Batch; // Added for BatchAddWorkOrderTasksRequest
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 {
@@ -178,14 +180,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 if (_selectedProcessStep != value)
                 {
                     _selectedProcessStep = value;
-                OnPropertyChanged();
-                    
-                    // 选中工序变化时，加载对应的任务信息
-                    if (value != null)
-                    {
-                        _ = LoadTasksAsync();
-            }
-        }
+                    OnPropertyChanged();
+                }
             }
         }
 
@@ -202,6 +198,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         public ICommand AddTaskCommand { get; private set; } = null!;
         public ICommand EditTaskCommand { get; private set; } = null!;
         public ICommand DeleteTaskCommand { get; private set; } = null!;
+        public ICommand TestApiCommand { get; private set; } = null!; // 添加测试命令
+        public ICommand DirectTestApiCommand { get; private set; } = null!; // 添加直接测试命令
 
         private void InitializeCommands()
         {
@@ -211,14 +209,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             AddTaskCommand = new RelayCommand(AddTask);
             EditTaskCommand = new RelayCommand<ProcessTaskModel>(EditTask);
             DeleteTaskCommand = new RelayCommand<ProcessTaskModel>(DeleteTask);
+            TestApiCommand = new RelayCommand(TestApiCall); // 初始化测试命令
+            DirectTestApiCommand = new RelayCommand(DirectTestApiCall); // 初始化直接测试命令
         }
 
         private void SelectProcessStep(ProcessStepModel? processStep)
         {
             if (processStep == null) return;
 
-            // 保存当前工序的任务到字典中
-            if (SelectedProcessStep != null && !_tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+            // 保存当前工序的任务到字典中（在切换之前）
+            if (SelectedProcessStep != null)
             {
                 _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>(Tasks);
             }
@@ -256,15 +256,255 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             }
         }
 
-        private void ConfirmSchedule()
+        private async void ConfirmSchedule()
         {
-            // TODO: 实现排产确认逻辑
-            DialogResult = true;
+            try
+            {
+                // 数据验证
+                if (string.IsNullOrEmpty(_originalOrder.Id))
+                {
+                    System.Windows.MessageBox.Show("生产工单ID不能为空", "验证错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    return;
+                }
+
+                // 收集所有工序的任务数据
+                var allTasks = new List<WorkOrderTaskRequest>();
+                
+                foreach (var processStep in ProcessSteps)
+                {
+                    if (_tasksByProcessStep.ContainsKey(processStep.Id))
+                    {
+                        var tasks = _tasksByProcessStep[processStep.Id];
+                        foreach (var task in tasks)
+                        {
+                            // 确保时间字段有有效值
+                            var planStartTime = task.PlannedStartTime ?? PlanStartTime;
+                            var planEndTime = task.PlannedEndTime ?? PlanEndTime;
+                            
+                            // 如果结束时间早于开始时间，调整结束时间
+                            if (planEndTime <= planStartTime)
+                            {
+                                planEndTime = planStartTime.AddHours(1);
+                            }
+
+                            var workOrderTask = new WorkOrderTaskRequest
+                            {
+                                SequenceNumber = task.SequenceNo,
+                                TaskNumber = task.TaskId,
+                                TaskName = task.TaskName,
+                                ProductionOrderId = _originalOrder.Id,
+                                StationName = task.StationName,
+                                ProcessCode = processStep.ProcessStepName, // 使用工序名称作为工序代码
+                                ProcessName = processStep.ProcessStepName,
+                                ProcessFlow = ProcessRouteName,
+                                ProcessType = task.ProcessType,
+                                TaskColor = task.TaskColor,
+                                PlanQuantity = task.PlannedQuantity > 0 ? task.PlannedQuantity : PlanQuantity, // 使用任务数量或计划数量
+                                PlanStartTime = planStartTime,
+                                PlanEndTime = planEndTime,
+                                PlanDuration = task.PlanDuration > 0 ? task.PlanDuration : (decimal)(planEndTime - planStartTime).TotalHours,
+                                Status = string.IsNullOrEmpty(task.Status) ? "待开工" : task.Status,
+                                ProcessRouteId = Guid.TryParse(ProcessRouteNumber, out var routeGuid) ? routeGuid : null, // 尝试解析GUID
+                                ProcessStepId = Guid.TryParse(processStep.Id, out var stepGuid) ? stepGuid : null, // 尝试解析GUID
+                                Priority = task.Priority > 0 ? task.Priority : 4, // 默认优先级为4
+                                Remarks = string.IsNullOrEmpty(task.Remarks) ? Remark : task.Remarks
+                            };
+                            
+                            allTasks.Add(workOrderTask);
+                        }
+                    }
+                }
+
+                if (allTasks.Count == 0)
+                {
+                    System.Windows.MessageBox.Show("没有任务数据需要保存", "提示", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    return;
+                }
+
+                // 创建批量添加请求
+                var batchRequest = new BatchAddWorkOrderTasksRequest
+                {
+                    Tasks = allTasks
+                };
+
+                // 创建带DTO包装的请求
+                var dtoRequest = new BatchAddWorkOrderTasksDtoRequest
+                {
+                    Dto = batchRequest
+                };
+
+                // 显示确认对话框
+                var confirmResult = System.Windows.MessageBox.Show(
+                    $"确定要批量添加 {allTasks.Count} 个任务吗？", 
+                    "确认排产", 
+                    System.Windows.MessageBoxButton.YesNo, 
+                    System.Windows.MessageBoxImage.Question);
+
+                if (confirmResult != System.Windows.MessageBoxResult.Yes)
+                {
+                    return;
+                }
+
+                // 调用批量添加API
+                var response = await _processService.BatchAddWorkOrderTasksAsync(dtoRequest);
+
+                if (response.IsSuc)
+                {
+                    System.Windows.MessageBox.Show($"成功保存 {allTasks.Count} 个任务", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    DialogResult = true;
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show($"保存失败: {response.Msg}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"保存任务时发生错误: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
         }
 
         private void CancelSchedule()
         {
             DialogResult = false;
+        }
+
+        /// <summary>
+        /// 测试API调用方法
+        /// </summary>
+        private async void TestApiCall()
+        {
+            try
+            {
+                // 创建测试数据，完全匹配curl命令中的数据结构
+                var testTask = new WorkOrderTaskRequest
+                {
+                    SequenceNumber = 0,
+                    TaskNumber = "string",
+                    TaskName = "string",
+                    ProductionOrderId = _originalOrder.Id,
+                    StationName = "string",
+                    ProcessCode = "string",
+                    ProcessName = "string",
+                    ProcessFlow = "string",
+                    ProcessType = "string",
+                    TaskColor = "string",
+                    PlanQuantity = 0.01m,
+                    PlanStartTime = DateTime.Parse("2025-08-01T13:27:50.587Z"),
+                    PlanEndTime = DateTime.Parse("2025-08-01T13:27:50.587Z"),
+                    PlanDuration = 0.01m,
+                    Status = "string",
+                    ProcessRouteId = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                    ProcessStepId = Guid.Parse("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+                    Priority = 4,
+                    Remarks = "string"
+                };
+
+                var testBatchRequest = new BatchAddWorkOrderTasksRequest
+                {
+                    Tasks = new List<WorkOrderTaskRequest> { testTask }
+                };
+
+                // 创建带DTO包装的测试请求
+                var testDtoRequest = new BatchAddWorkOrderTasksDtoRequest
+                {
+                    Dto = testBatchRequest
+                };
+
+                // 验证JSON序列化格式
+                var jsonOptions = new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+                    WriteIndented = true
+                };
+                var jsonString = System.Text.Json.JsonSerializer.Serialize(testDtoRequest, jsonOptions);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 测试数据JSON格式:");
+                System.Diagnostics.Debug.WriteLine(jsonString);
+
+                System.Windows.MessageBox.Show("开始测试API调用...", "测试", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+
+                // 调用API
+                var response = await _processService.BatchAddWorkOrderTasksAsync(testDtoRequest);
+
+                if (response.IsSuc)
+                {
+                    System.Windows.MessageBox.Show("API测试成功！", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show($"API测试失败: {response.Msg}", "失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"API测试异常: {ex.Message}", "异常", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 直接测试API调用方法
+        /// </summary>
+        private async void DirectTestApiCall()
+        {
+            try
+            {
+                using var httpClient = new System.Net.Http.HttpClient();
+                httpClient.BaseAddress = new Uri("http://localhost:64922/");
+                httpClient.DefaultRequestHeaders.Add("Accept", "text/plain");
+
+                // 创建与curl命令完全一致的JSON数据
+                var jsonData = @"{
+  ""dto"": {
+    ""tasks"": [
+      {
+        ""sequenceNumber"": 0,
+        ""taskNumber"": ""string"",
+        ""taskName"": ""string"",
+        ""productionOrderId"": """ + _originalOrder.Id + @""",
+        ""stationName"": ""string"",
+        ""processCode"": ""string"",
+        ""processName"": ""string"",
+        ""processFlow"": ""string"",
+        ""processType"": ""string"",
+        ""taskColor"": ""string"",
+        ""planQuantity"": 0.01,
+        ""planStartTime"": ""2025-08-01T13:27:50.587Z"",
+        ""planEndTime"": ""2025-08-01T13:27:50.587Z"",
+        ""planDuration"": 0.01,
+        ""status"": ""string"",
+        ""processRouteId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+        ""processStepId"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+        ""priority"": 4,
+        ""remarks"": ""string""
+      }
+    ]
+  }
+}";
+
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 直接测试API调用");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求数据: {jsonData}");
+
+                var content = new System.Net.Http.StringContent(jsonData, System.Text.Encoding.UTF8, "application/json");
+                var response = await httpClient.PostAsync("api/ProductionOrder/BatchAddWorkOrderTasks/work-order-tasks/batch", content);
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应状态码: {response.StatusCode}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应内容: {responseContent}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    System.Windows.MessageBox.Show("直接API测试成功！", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                }
+                else
+                {
+                    System.Windows.MessageBox.Show($"直接API测试失败: {response.StatusCode} - {responseContent}", "失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"直接API测试异常: {ex.Message}", "异常", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
         }
 
         private void AddTask()
@@ -308,8 +548,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                             _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>();
                         }
                         
-                        // 将新任务也添加到字典中
-                        _tasksByProcessStep[SelectedProcessStep.Id].Add(newTask);
+                        // 将新任务也添加到字典中，并更新字典中的任务集合
+                        _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>(Tasks);
                         
                         System.Windows.MessageBox.Show("任务添加成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                     }
@@ -350,29 +590,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     // 从当前任务列表中删除
                     Tasks.Remove(task);
                     
-                    // 从字典中也删除该任务
-                    if (SelectedProcessStep != null && _tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
-                    {
-                        var taskToRemove = _tasksByProcessStep[SelectedProcessStep.Id].FirstOrDefault(t => t.Id == task.Id);
-                        if (taskToRemove != null)
-                        {
-                            _tasksByProcessStep[SelectedProcessStep.Id].Remove(taskToRemove);
-                        }
-                    }
-            
                     // 重新排序序号
                     for (int i = 0; i < Tasks.Count; i++)
                     {
                         Tasks[i].SequenceNo = i + 1;
                     }
                     
-                    // 更新字典中的序号
-                    if (SelectedProcessStep != null && _tasksByProcessStep.ContainsKey(SelectedProcessStep.Id))
+                    // 更新字典中的任务集合
+                    if (SelectedProcessStep != null)
                     {
-                        for (int i = 0; i < _tasksByProcessStep[SelectedProcessStep.Id].Count; i++)
-                        {
-                            _tasksByProcessStep[SelectedProcessStep.Id][i].SequenceNo = i + 1;
-                        }
+                        _tasksByProcessStep[SelectedProcessStep.Id] = new ObservableCollection<ProcessTaskModel>(Tasks);
                     }
                     
                     System.Windows.MessageBox.Show("任务删除成功", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
@@ -564,7 +791,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"加载任务信息失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show($"加载任务信息失败: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 // 发生异常时清空任务列表
                 Tasks.Clear();
                 
@@ -602,12 +829,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 }
                 else
                 {
-                    MessageBox.Show($"加载物料信息失败: {response.Msg}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Windows.MessageBox.Show($"加载物料信息失败: {response.Msg}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"加载物料信息失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show($"加载物料信息失败: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 

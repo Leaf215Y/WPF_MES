@@ -1,7 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using System.Text.Json;
 using WPF_MVVM_Test.MVVM_Model.Common;
 using WPF_MVVM_Test.MVVM_Model.Process;
+using System.Net.Http;
 
 namespace WPF_MVVM_Test.MVVM_Services
 {
@@ -90,6 +92,69 @@ namespace WPF_MVVM_Test.MVVM_Services
                     IsSuc = false,
                     Code = 500,
                     Msg = $"新增任务失败: {ex.Message}"
+                };
+            }
+        }
+
+        /// <summary>
+        /// 批量添加任务
+        /// </summary>
+        /// <param name="batchTaskData">批量任务数据</param>
+        /// <returns></returns>
+        public async Task<ApiResponse<object>> BatchAddWorkOrderTasksAsync(object batchTaskData)
+        {
+            try
+            {
+                // 使用与curl命令完全匹配的URL
+                var url = "api/ProductionOrder/BatchAddWorkOrderTasks/work-order-tasks/batch";
+                
+                // 添加调试日志
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始批量添加任务");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] URL: {url}");
+                
+                // 序列化请求数据用于调试
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                    WriteIndented = true
+                };
+                var requestJson = JsonSerializer.Serialize(batchTaskData, jsonOptions);
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求数据: {requestJson}");
+                
+                var response = await _httpService.PostAsync<object>(url, batchTaskData);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应结果: IsSuc={response.IsSuc}, Code={response.Code}, Msg={response.Msg}");
+                
+                return response;
+            }
+            catch (HttpRequestException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] HTTP请求异常: {ex.Message}");
+                return new ApiResponse<object>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"HTTP请求错误: {ex.Message}"
+                };
+            }
+            catch (JsonException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] JSON序列化异常: {ex.Message}");
+                return new ApiResponse<object>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"JSON序列化错误: {ex.Message}"
+                };
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 批量添加任务异常: {ex.Message}");
+                return new ApiResponse<object>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = $"批量添加任务失败: {ex.Message}"
                 };
             }
         }

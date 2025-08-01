@@ -20,7 +20,8 @@ namespace WPF_MVVM_Test.MVVM_Services
             
             _jsonOptions = new JsonSerializerOptions
             {
-                PropertyNameCaseInsensitive = true
+                PropertyNameCaseInsensitive = true,
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             };
         }
 
@@ -72,16 +73,36 @@ namespace WPF_MVVM_Test.MVVM_Services
                 var json = JsonSerializer.Serialize(data, _jsonOptions);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 发送POST请求到: {url}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求内容: {json}");
+                
                 var response = await _httpClient.PostAsync(url, content);
-                response.EnsureSuccessStatusCode();
                 
                 var responseContent = await response.Content.ReadAsStringAsync();
-                var result = JsonSerializer.Deserialize<ApiResponse<T>>(responseContent, _jsonOptions);
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应状态码: {response.StatusCode}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应内容: {responseContent}");
                 
-                return result;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new ApiResponse<T>
+                    {
+                        IsSuc = false,
+                        Code = (int)response.StatusCode,
+                        Msg = $"HTTP请求错误: Response status code does not indicate success: {(int)response.StatusCode} ({response.StatusCode}). Response: {responseContent}"
+                    };
+                }
+                
+                var result = JsonSerializer.Deserialize<ApiResponse<T>>(responseContent, _jsonOptions);
+                return result ?? new ApiResponse<T>
+                {
+                    IsSuc = false,
+                    Code = 500,
+                    Msg = "响应解析失败"
+                };
             }
             catch (HttpRequestException ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] HTTP请求异常: {ex.Message}");
                 return new ApiResponse<T>
                 {
                     IsSuc = false,
@@ -91,6 +112,7 @@ namespace WPF_MVVM_Test.MVVM_Services
             }
             catch (JsonException ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] JSON序列化异常: {ex.Message}");
                 return new ApiResponse<T>
                 {
                     IsSuc = false,
@@ -100,6 +122,7 @@ namespace WPF_MVVM_Test.MVVM_Services
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 未知异常: {ex.Message}");
                 return new ApiResponse<T>
                 {
                     IsSuc = false,
