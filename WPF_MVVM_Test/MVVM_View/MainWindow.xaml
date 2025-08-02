@@ -261,6 +261,18 @@
                             Margin="10,5"
                             Cursor="Hand"/>
 
+                    <Button Command="{Binding ShowMesAiChatCommand}"
+                            Content="🏭 MES智能助手"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
+
                     <Button Command="{Binding ShowDataExportCommand}"
                             Content="📊 数据导出"
                             Height="50"
@@ -383,6 +395,11 @@
                         <!-- AI聊天页面 -->
                         <ContentControl Visibility="{Binding IsAiChatPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:AiChat DataContext="{Binding ChatViewModel}"/>
+                        </ContentControl>
+
+                        <!-- MES智能助手页面 -->
+                        <ContentControl Visibility="{Binding IsMesAiChatPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <uc:MesAiChat DataContext="{Binding MesAiChatViewModel}"/>
                         </ContentControl>
 
                         <!-- 数据导出页面 -->

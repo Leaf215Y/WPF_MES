@@ -100,6 +100,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 初始化AI聊天ViewModel
             ChatViewModel = new ChatViewModel();
 
+            // 初始化MES智能助手ViewModel
+            MesAiChatViewModel = new MesAiChatViewModel();
+
             // 初始化数据导出ViewModel
             ExportViewModel = new ExportViewModel();
 
@@ -124,6 +127,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
             ShowWorkOrderTaskCommand = CreateCommand(() => CurrentPage = "工单任务");
             ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
+            ShowMesAiChatCommand = CreateCommand(() => CurrentPage = "MES智能助手");
             ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
             ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
@@ -321,6 +325,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsProductOrderPageVisible));
                 OnPropertyChanged(nameof(IsWorkOrderTaskPageVisible));
                 OnPropertyChanged(nameof(IsAiChatPageVisible));
+                OnPropertyChanged(nameof(IsMesAiChatPageVisible));
                 OnPropertyChanged(nameof(IsDataExportPageVisible));
                 OnPropertyChanged(nameof(IsProcessRoutePageVisible));
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
@@ -341,6 +346,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowProductOrderCommand { get; }
         public ICommand ShowWorkOrderTaskCommand { get; }
         public ICommand ShowAiChatCommand { get; }
+        public ICommand ShowMesAiChatCommand { get; }
         public ICommand ShowDataExportCommand { get; }
         public ICommand ShowProcessRouteCommand { get; }
 
@@ -379,6 +385,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// AI聊天ViewModel实例
         /// </summary>
         public ChatViewModel ChatViewModel { get; }
+
+        /// <summary>
+        /// MES智能助手ViewModel实例
+        /// </summary>
+        public MesAiChatViewModel MesAiChatViewModel { get; }
 
         /// <summary>
         /// 数据导出ViewModel实例
@@ -442,6 +453,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// AI聊天页面是否可见
         /// </summary>
         public bool IsAiChatPageVisible => CurrentPage == "AI聊天";
+
+        /// <summary>
+        /// MES智能助手页面是否可见
+        /// </summary>
+        public bool IsMesAiChatPageVisible => CurrentPage == "MES智能助手";
 
         /// <summary>
         /// 数据导出页面是否可见
