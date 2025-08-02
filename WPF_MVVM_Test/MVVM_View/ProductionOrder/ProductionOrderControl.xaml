@@ -98,10 +98,6 @@
                         Command="{Binding RecallSelectedCommand}"/>
                 <Button Content="🔄 刷新" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0"
                         Command="{Binding RefreshCommand}"/>
-                <Button Content="➕ 新增工单" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,0"
-                        Command="{Binding AddProductionOrderCommand}"/>
-                <Button Content="📊 导出" Style="{StaticResource PrimaryButtonStyle}"
-                        Command="{Binding ExportCommand}"/>
             </StackPanel>
         </Grid>
 

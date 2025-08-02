@@ -16,6 +16,7 @@ using System.Collections.Generic; // Added for Dictionary
 using WorkOrderTaskRequest = WPF_MVVM_Test.MVVM_Model.Process.WorkOrderTaskRequest;
 using BatchAddWorkOrderTasksRequest = WPF_MVVM_Test.MVVM_Model.Process.BatchAddWorkOrderTasksRequest;
 using BatchAddWorkOrderTasksDtoRequest = WPF_MVVM_Test.MVVM_Model.Process.BatchAddWorkOrderTasksDtoRequest;
+using UpdateProductionOrderStatusRequest = WPF_MVVM_Test.MVVM_Model.ProductionOrder.UpdateProductionOrderStatusRequest;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
 {
@@ -492,7 +493,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                 if (response.IsSuc)
                 {
                     System.Windows.MessageBox.Show($"成功保存 {allTasks.Count} 个任务", "成功", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    
+                    // 调用更新生产工单状态API
+                    await UpdateProductionOrderStatus();
+                    
+                    // 设置对话框结果为成功，自动关闭弹窗
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 排产成功，准备关闭弹窗");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 当前DialogResult: {DialogResult}");
                     DialogResult = true;
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 设置DialogResult为true完成");
                 }
                 else
                 {
@@ -505,9 +514,62 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             }
         }
 
+        /// <summary>
+        /// 更新生产工单状态
+        /// </summary>
+        private async Task UpdateProductionOrderStatus()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 开始更新生产工单状态 ===");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单ID: {_originalOrder.Id}");
+                
+                var updateStatusRequest = new UpdateProductionOrderStatusRequest
+                {
+                    Id = _originalOrder.Id,
+                    Status = "进行中", // 排产完成后状态改为"进行中"
+                    UpdatedBy = "系统用户" // 可以根据实际需要设置更新人
+                };
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 更新状态请求:");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   ID: {updateStatusRequest.Id}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Status: {updateStatusRequest.Status}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   UpdatedBy: {updateStatusRequest.UpdatedBy}");
+                
+                var response = await _productionOrderService.UpdateProductionOrderStatusAsync(updateStatusRequest);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 更新状态API响应:");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   IsSuc: {response.Success}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Code: {response.Code}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Msg: {response.Message}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 更新状态结束 ===");
+                
+                if (response.Success)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单状态更新成功");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单状态更新失败: {response.Message}");
+                    // 注意：这里不显示错误消息给用户，因为任务已经成功保存
+                    // 状态更新失败不影响排产的成功
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 更新生产工单状态异常: {ex.Message}");
+                // 注意：这里不显示错误消息给用户，因为任务已经成功保存
+                // 状态更新异常不影响排产的成功
+            }
+        }
+
         private void CancelSchedule()
         {
+            // 直接设置对话框结果为取消，关闭弹窗
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 用户点击取消按钮，准备关闭弹窗");
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 当前DialogResult: {DialogResult}");
             DialogResult = false;
+            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 设置DialogResult为false完成");
         }
 
         /// <summary>
@@ -1253,14 +1315,29 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             try
             {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 开始加载物料信息 ===");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工单ID: {_originalOrder.Id}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工单编号: {_originalOrder.OrderNumber}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 工单名称: {_originalOrder.OrderName}");
+                
                 var response = await _productionOrderService.GetProductionOrderMaterialListAsync(_originalOrder.Id);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] API响应结果:");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   IsSuc: {response.IsSuc}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Code: {response.Code}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Msg: {response.Msg}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}]   Data是否为null: {response.Data == null}");
                 
                 if (response.IsSuc && response.Data?.Materials != null)
                 {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料信息加载成功，物料数量: {response.Data.Materials.Count}");
+                    
                     BomItems.Clear();
                     
                     foreach (var material in response.Data.Materials)
                     {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 处理物料: {material.MaterialName} (编号: {material.MaterialNumber})");
+                        
                         BomItems.Add(new BomItem
                         {
                             MaterialName = material.MaterialName,
@@ -1272,15 +1349,28 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                             Status = "待确认"
                         });
                     }
+                    
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料信息处理完成，BomItems数量: {BomItems.Count}");
                 }
                 else
                 {
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料信息API调用失败: {response.Msg}");
                     System.Windows.MessageBox.Show($"加载物料信息失败: {response.Msg}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    
+                    // 清空物料列表，不显示测试数据
+                    BomItems.Clear();
                 }
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] === 物料信息加载结束 ===");
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 加载物料信息异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 异常堆栈: {ex.StackTrace}");
                 System.Windows.MessageBox.Show($"加载物料信息失败: {ex.Message}", "错误", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                
+                // 清空物料列表，不显示测试数据
+                BomItems.Clear();
             }
         }
 
