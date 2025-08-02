@@ -131,6 +131,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         public ICommand RecallSelectedCommand { get; private set; }
         public ICommand ScheduleProductionCommand { get; private set; }
         public ICommand ViewProductionCommand { get; private set; }
+        public ICommand RefreshCommand { get; private set; }
 
         #endregion
 
@@ -152,6 +153,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             
             ScheduleProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ScheduleProduction(order));
             ViewProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ViewProduction(order));
+            RefreshCommand = new RelayCommand(async () => await RefreshDataAsync());
         }
 
         private void InitializeData()
@@ -205,6 +207,37 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             catch (Exception ex)
             {
                 MessageBox.Show($"加载数据时发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
+
+        /// <summary>
+        /// 刷新数据
+        /// </summary>
+        private async Task RefreshDataAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始刷新生产工单数据");
+                
+                // 显示加载状态
+                IsLoading = true;
+                
+                // 重新加载数据
+                await LoadProductionOrdersAsync();
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单数据刷新完成，共 {ProductionOrders.Count} 条记录");
+                
+                // 显示成功消息
+                MessageBox.Show("数据刷新成功！", "刷新完成", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 刷新数据异常: {ex.Message}");
+                MessageBox.Show($"刷新数据失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -466,9 +499,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
                     // 如果排产成功，刷新数据
                     if (result == true && scheduleViewModel.DialogResult)
                     {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 排产成功，开始刷新生产工单数据");
+                        
+                        // 自动刷新生产工单列表
                         await LoadProductionOrdersAsync();
-                        MessageBox.Show($"工单 {order.OrderNumber} 排产成功！", "成功",
+                        
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单数据刷新完成，共 {ProductionOrders.Count} 条记录");
+                        
+                        MessageBox.Show($"工单 {order.OrderNumber} 排产成功！数据已自动刷新。", "成功",
                             MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 排产操作被取消或失败");
                     }
                 }
                 catch (Exception showEx)
@@ -490,8 +533,24 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         {
             if (order == null) return;
 
-            MessageBox.Show($"正在查看工单 {order.OrderNumber} 的详细信息...", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-            // 这里可以打开详情窗口
+            try
+            {
+                // 创建并显示工单详情对话框
+                var detailDialog = new WPF_MVVM_Test.MVVM_View.ProductionOrder.ProductionOrderDetailDialog(order);
+                
+                // 设置父窗口
+                if (System.Windows.Application.Current.MainWindow != null)
+                {
+                    detailDialog.Owner = System.Windows.Application.Current.MainWindow;
+                }
+                
+                detailDialog.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"打开工单详情失败：{ex.Message}", "错误",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         #endregion

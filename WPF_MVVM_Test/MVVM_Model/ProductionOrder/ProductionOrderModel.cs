@@ -24,6 +24,7 @@ namespace WPF_MVVM_Test.MVVM_Model.ProductionOrder
         private DateTime? _actualStartTime;
         private DateTime? _actualEndTime;
         private string _status;
+        private string _bomCode = string.Empty;
 
         // UI相关字段
         private bool _isSelected;
@@ -144,6 +145,12 @@ namespace WPF_MVVM_Test.MVVM_Model.ProductionOrder
                     SetProcessProgress();
                 }
             }
+        }
+
+        public string BomCode
+        {
+            get => _bomCode;
+            set => SetProperty(ref _bomCode, value);
         }
 
         // UI相关属性
