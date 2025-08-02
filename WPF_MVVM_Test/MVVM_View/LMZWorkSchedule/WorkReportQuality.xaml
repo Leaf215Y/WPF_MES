@@ -12,6 +12,8 @@
         <vm:WorkReportQualityViewModel/>
     </UserControl.DataContext>
 
+
+
     <Grid Background="White">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><!-- 搜索区域 -->
@@ -143,15 +145,25 @@
                           FontSize="12">
 
                     <DataGrid.Columns>
-                        <!-- 工单编号 -->
-                        <DataGridTextColumn Header="工单编号" 
-                                            Binding="{Binding OrderNumber}" 
-                                            Width="150"/>
+                        <!-- 序号 -->
+                        <DataGridTextColumn Header="序号" 
+                                            Binding="{Binding SequenceNumber}" 
+                                            Width="60"/>
 
-                        <!-- 工单名称 -->
-                        <DataGridTextColumn Header="工单名称" 
-                                            Binding="{Binding OrderName}" 
-                                            Width="200"/>
+                        <!-- ID -->
+                        <DataGridTextColumn Header="ID" 
+                                            Binding="{Binding Id}" 
+                                            Width="100"/>
+
+                        <!-- 任务编号 -->
+                        <DataGridTextColumn Header="任务编号" 
+                                            Binding="{Binding TaskNumber}" 
+                                            Width="120"/>
+
+                        <!-- 检验代码 -->
+                        <DataGridTextColumn Header="检验代码" 
+                                            Binding="{Binding InspectionCode}" 
+                                            Width="100"/>
 
                         <!-- 检验名称 -->
                         <DataGridTextColumn Header="检验名称" 
@@ -216,9 +228,39 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
+                        <!-- 产品ID -->
+                        <DataGridTextColumn Header="产品ID" 
+                                            Binding="{Binding ProductId}" 
+                                            Width="100"/>
+
+                        <!-- 工序步骤ID -->
+                        <DataGridTextColumn Header="工序步骤ID" 
+                                            Binding="{Binding ProcessStepId}" 
+                                            Width="100"/>
+
                         <!-- 工序名称 -->
                         <DataGridTextColumn Header="工序名称" 
                                             Binding="{Binding ProcessName}" 
+                                            Width="100"/>
+
+                        <!-- 工位ID -->
+                        <DataGridTextColumn Header="工位ID" 
+                                            Binding="{Binding StationId}" 
+                                            Width="80"/>
+
+                        <!-- 班组ID -->
+                        <DataGridTextColumn Header="班组ID" 
+                                            Binding="{Binding TeamId}" 
+                                            Width="80"/>
+
+                        <!-- 报工员ID -->
+                        <DataGridTextColumn Header="报工员ID" 
+                                            Binding="{Binding ReporterId}" 
+                                            Width="100"/>
+
+                        <!-- 检验员ID -->
+                        <DataGridTextColumn Header="检验员ID" 
+                                            Binding="{Binding InspectorId}" 
                                             Width="100"/>
 
                         <!-- 检验员 -->
@@ -230,6 +272,21 @@
                         <DataGridTextColumn Header="报工数量" 
                                             Binding="{Binding ReportedQuantity}" 
                                             Width="80"/>
+
+                        <!-- 报工时间 -->
+                        <DataGridTextColumn Header="报工时间" 
+                                            Binding="{Binding ReportTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="130"/>
+
+                        <!-- 检验时间 -->
+                        <DataGridTextColumn Header="检验时间" 
+                                            Binding="{Binding InspectionTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="130"/>
+
+                        <!-- 检验部门 -->
+                        <DataGridTextColumn Header="检验部门" 
+                                            Binding="{Binding InspectionDepartment}" 
+                                            Width="100"/>
 
                         <!-- 检验数量 -->
                         <DataGridTextColumn Header="检验数量" 
@@ -246,15 +303,30 @@
                                             Binding="{Binding UnqualifiedQuantity}" 
                                             Width="90"/>
 
-                        <!-- 报工时间 -->
-                        <DataGridTextColumn Header="报工时间" 
-                                            Binding="{Binding ReportTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                        <!-- 总体结果 -->
+                        <DataGridTextColumn Header="总体结果" 
+                                            Binding="{Binding OverallResult}" 
+                                            Width="80"/>
+
+                        <!-- 计划开始时间 -->
+                        <DataGridTextColumn Header="计划开始时间" 
+                                            Binding="{Binding PlanStartTime, StringFormat=yyyy-MM-dd HH:mm}" 
                                             Width="130"/>
 
-                        <!-- 检验时间 -->
-                        <DataGridTextColumn Header="检验时间" 
-                                            Binding="{Binding InspectionTime, StringFormat=yyyy-MM-dd HH:mm}" 
-                                            Width="130"/>
+                        <!-- 工单编号 -->
+                        <DataGridTextColumn Header="工单编号" 
+                                            Binding="{Binding OrderNumber}" 
+                                            Width="150"/>
+
+                        <!-- 工单名称 -->
+                        <DataGridTextColumn Header="工单名称" 
+                                            Binding="{Binding OrderName}" 
+                                            Width="200"/>
+
+                        <!-- 生产计划ID -->
+                        <DataGridTextColumn Header="生产计划ID" 
+                                            Binding="{Binding ProductionPlanId}" 
+                                            Width="120"/>
 
                         <!-- 规格 -->
                         <DataGridTextColumn Header="规格" 
@@ -266,10 +338,62 @@
                                             Binding="{Binding Unit}" 
                                             Width="60"/>
 
+                        <!-- 工单计划数量 -->
+                        <DataGridTextColumn Header="工单计划数量" 
+                                            Binding="{Binding OrderPlanQuantity}" 
+                                            Width="100"/>
+
+                        <!-- 工单实际数量 -->
+                        <DataGridTextColumn Header="工单实际数量" 
+                                            Binding="{Binding OrderActualQuantity}" 
+                                            Width="100"/>
+
+                        <!-- 工单计划开始时间 -->
+                        <DataGridTextColumn Header="工单计划开始时间" 
+                                            Binding="{Binding OrderPlanStartTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="140"/>
+
+                        <!-- 工单计划结束时间 -->
+                        <DataGridTextColumn Header="工单计划结束时间" 
+                                            Binding="{Binding OrderPlanEndTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="140"/>
+
+                        <!-- 工单实际开始时间 -->
+                        <DataGridTextColumn Header="工单实际开始时间" 
+                                            Binding="{Binding OrderActualStartTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="140"/>
+
+                        <!-- 工单实际结束时间 -->
+                        <DataGridTextColumn Header="工单实际结束时间" 
+                                            Binding="{Binding OrderActualEndTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                            Width="140"/>
+
+                        <!-- 工单状态 -->
+                        <DataGridTextColumn Header="工单状态" 
+                                            Binding="{Binding OrderStatus}" 
+                                            Width="80"/>
+
                         <!-- 备注 -->
                         <DataGridTextColumn Header="备注" 
                                             Binding="{Binding Remark}" 
-                                            Width="*"/>
+                                            Width="200"/>
+
+                        <!-- 操作列 -->
+                        <DataGridTemplateColumn Header="操作" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                            Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Content="查看详情"
+                                            Height="30"
+                                            Width="80"
+                                            FontSize="11"
+                                            Background="#2196F3"
+                                            Foreground="White"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

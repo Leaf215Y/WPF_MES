@@ -382,6 +382,11 @@
                             <lmz:WorkReportQuality/>
                         </ContentControl>
 
+                        <!-- 报工质检详情页面 -->
+                        <ContentControl Visibility="{Binding IsWorkReportQualityDetailPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <lmz:WorkReportQualityDetail DataContext="{Binding WorkReportQualityDetailViewModel}"/>
+                        </ContentControl>
+
                         <!-- AI聊天页面 -->
                         <ContentControl Visibility="{Binding IsAiChatPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <uc:AiChat DataContext="{Binding ChatViewModel}"/>

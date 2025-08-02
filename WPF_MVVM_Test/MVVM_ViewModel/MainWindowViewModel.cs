@@ -12,6 +12,7 @@ using WPF_MVVM_Test.MVVM_ViewModel.Bom;
 using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 using WPF_MVVM_Test.Services;
 using WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder;
+using WPF_MVVM_Test.MVVM_Model.LMZWorkSchedule;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -99,6 +100,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 初始化数据导出ViewModel
             ExportViewModel = new ExportViewModel();
+            
+            // 初始化报工质检详情ViewModel
+            WorkReportQualityDetailViewModel = new WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityDetailViewModel();
 
             // 创建登录命令，绑定执行方法和可执行判断方法
             // ExecuteLogin：点击登录按钮时要执行的方法
@@ -137,6 +141,23 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 订阅BOM管理页面的导航事件
             BomManagementViewModel.RequestNavigateToPage += (pageName) => CurrentPage = pageName;
+
+            // 订阅报工质检页面的导航事件
+            WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityViewModel.RequestNavigateToPage += (pageName, item) => 
+            {
+                CurrentPage = pageName;
+                // 如果是导航到详情页面，需要设置详情数据
+                if (pageName == "报工质检详情" && item != null)
+                {
+                    // 设置静态属性传递数据
+                    CurrentWorkReportQualityItem = item;
+                    // 刷新详情页面的数据
+                    WorkReportQualityDetailViewModel.RefreshCurrentItem();
+                }
+            };
+
+            // 订阅报工质检详情页面的导航事件
+            WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityDetailViewModel.RequestNavigateToPage += (pageName) => CurrentPage = pageName;
 
             // 初始化时加载真实API数据
             LoadUsersFromApi();
@@ -325,6 +346,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 
                 // 新增：报工质检页面可见性通知
                 OnPropertyChanged(nameof(IsWorkReportQualityPageVisible));
+                OnPropertyChanged(nameof(IsWorkReportQualityDetailPageVisible));
                 
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
@@ -386,6 +408,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 数据导出ViewModel实例
         /// </summary>
         public ExportViewModel ExportViewModel { get; }
+
+        /// <summary>
+        /// 报工质检详情ViewModel实例
+        /// </summary>
+        public WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityDetailViewModel WorkReportQualityDetailViewModel { get; }
 
         /// <summary>
         /// 刷新用户列表命令
@@ -455,9 +482,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public bool IsWorkReportQualityPageVisible => CurrentPage == "报工质检";
 
         /// <summary>
+        /// 报工质检详情页面是否可见
+        /// </summary>
+        public bool IsWorkReportQualityDetailPageVisible => CurrentPage == "报工质检详情";
+
+        /// <summary>
         /// 系统设置页面是否可见
         /// </summary>
         public bool IsSettingsPageVisible => CurrentPage == "设置";
+
+        /// <summary>
+        /// 当前选中的报工质检项目（用于页面间数据传递）
+        /// </summary>
+        public static WorkReportQualityItem? CurrentWorkReportQualityItem { get; set; }
 
 
 

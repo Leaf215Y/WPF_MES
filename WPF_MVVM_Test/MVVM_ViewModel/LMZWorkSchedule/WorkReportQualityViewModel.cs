@@ -12,6 +12,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
     /// </summary>
     public class WorkReportQualityViewModel : BaseViewModel
     {
+        /// <summary>
+        /// 页面导航事件 - 用于通知主窗口切换页面
+        /// </summary>
+        public static event Action<string, WorkReportQualityItem>? RequestNavigateToPage;
         private readonly WorkReportQualityService _workReportQualityService;
         private string _orderNameFilter = "";
         private string _statusFilter = "";
@@ -35,8 +39,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             NextPageCommand = CreateCommand(ExecuteNextPage, CanExecuteNextPage);
             LastPageCommand = CreateCommand(ExecuteLastPage, CanExecuteLastPage);
             GoToPageCommand = CreateCommand(ExecuteGoToPage, CanExecuteGoToPage);
+            
+            // 详情相关命令
+            ViewDetailsCommand = CreateCommand<WorkReportQualityItem>(ExecuteViewDetails);
 
-            // 初始加载数据
+            // 初始化加载数据
             _ = LoadWorkReportQualityDataAsync();
         }
 
@@ -196,6 +203,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         public ICommand NextPageCommand { get; }
         public ICommand LastPageCommand { get; }
         public ICommand GoToPageCommand { get; }
+        
+        /// <summary>
+        /// 查看详情命令
+        /// </summary>
+        public ICommand ViewDetailsCommand { get; }
 
         #endregion
 
@@ -277,6 +289,17 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
                 CurrentPageIndex = pageNumber;
                 await LoadWorkReportQualityDataAsync();
             }
+        }
+
+        /// <summary>
+        /// 执行查看详情
+        /// </summary>
+        private void ExecuteViewDetails(WorkReportQualityItem item)
+        {
+            if (item == null) return;
+            
+            // 触发页面导航事件，通知主窗口切换到详情页面
+            RequestNavigateToPage?.Invoke("报工质检详情", item);
         }
 
         #endregion
