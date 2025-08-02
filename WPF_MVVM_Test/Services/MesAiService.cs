@@ -12,25 +12,162 @@ namespace WPF_MVVM_Test.Services
     public class MesAiService
     {
         private readonly HttpClient _httpClient;
-        private const string MES_AI_API_URL = "http://localhost:64922/api/LangChain/quick-send";
+        private const string MES_AI_BASE_URL = "http://101.200.57.145:8888/api/LangChain";
+        private const string MES_AI_HEALTH_CHECK_URL = MES_AI_BASE_URL + "/health-check";
+        private const string MES_AI_QUICK_SEND_URL = MES_AI_BASE_URL + "/quick-send";
 
         public MesAiService()
         {
             _httpClient = new HttpClient();
             _httpClient.DefaultRequestHeaders.Add("accept", "application/json");
-            _httpClient.Timeout = TimeSpan.FromMinutes(10); // 增加到10分钟
+            _httpClient.Timeout = TimeSpan.FromMinutes(5); // 设置为5分钟
         }
 
-        public async Task SendMessageAsync(MesAiRequest request, Action<string> onDataReceived, Action onCompleted, Action<Exception> onError)
+        /// <summary>
+        /// 检查MES AI服务健康状态
+        /// </summary>
+        /// <returns>服务是否可用</returns>
+        public async Task<bool> CheckHealthAsync()
         {
             try
             {
+                Debug.WriteLine("检查MES AI服务健康状态...");
+
+                // 创建一个专门用于健康检查的HttpClient，设置较长的超时时间
+                using var healthCheckClient = new HttpClient();
+                healthCheckClient.Timeout = TimeSpan.FromMinutes(2); // 健康检查超时2分钟
+                healthCheckClient.DefaultRequestHeaders.Add("accept", "application/json");
+
+                using var response = await healthCheckClient.GetAsync(MES_AI_HEALTH_CHECK_URL);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseText = await response.Content.ReadAsStringAsync();
+                    Debug.WriteLine($"健康检查响应: {responseText}");
+
+                    // 尝试解析为布尔值
+                    if (bool.TryParse(responseText.Trim().Trim('"'), out bool isHealthy))
+                    {
+                        Debug.WriteLine($"MES AI服务健康状态: {isHealthy}");
+                        return isHealthy;
+                    }
+
+                    // 如果不是布尔值，检查是否包含成功标识
+                    var isHealthyByContent = responseText.Contains("true", StringComparison.OrdinalIgnoreCase);
+                    Debug.WriteLine($"MES AI服务健康状态（通过内容判断）: {isHealthyByContent}");
+                    return isHealthyByContent;
+                }
+
+                Debug.WriteLine($"健康检查失败: {response.StatusCode} - {response.ReasonPhrase}");
+                return false;
+            }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                Debug.WriteLine("健康检查超时");
+                return false;
+            }
+            catch (TaskCanceledException ex)
+            {
+                Debug.WriteLine($"健康检查被取消: {ex.Message}");
+                return false;
+            }
+            catch (HttpRequestException ex)
+            {
+                Debug.WriteLine($"健康检查网络异常: {ex.Message}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"健康检查异常: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 测试API连接
+        /// </summary>
+        public async Task<bool> TestApiConnectionAsync()
+        {
+            try
+            {
+                Debug.WriteLine("=== 测试MES AI API连接 ===");
+                Console.WriteLine("=== 测试MES AI API连接 ===");
+
+                // 先测试健康检查
+                var healthResult = await CheckHealthAsync();
+                Debug.WriteLine($"健康检查结果: {healthResult}");
+                Console.WriteLine($"健康检查结果: {healthResult}");
+
+                if (!healthResult)
+                {
+                    Debug.WriteLine("健康检查失败，API可能不可用");
+                    Console.WriteLine("健康检查失败，API可能不可用");
+                    return false;
+                }
+
+                // 测试一个简单的请求 - 发送JSON字符串格式
+                var testUrl = MES_AI_QUICK_SEND_URL + "?userId=test123";
+                var testMessage = "测试连接";
+                var content = new StringContent($"\"{testMessage}\"", Encoding.UTF8, "application/json");
+
+                Debug.WriteLine($"测试请求URL: {testUrl}");
+                Debug.WriteLine($"测试请求内容: {testMessage}");
+                Console.WriteLine($"测试请求URL: {testUrl}");
+                Console.WriteLine($"测试请求内容: {testMessage}");
+
+                using var response = await _httpClient.PostAsync(testUrl, content);
+                Debug.WriteLine($"测试响应状态码: {response.StatusCode}");
+                Console.WriteLine($"测试响应状态码: {response.StatusCode}");
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                Debug.WriteLine($"测试响应内容: {responseContent}");
+                Console.WriteLine($"测试响应内容: {responseContent}");
+
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"API连接测试失败: {ex.Message}");
+                Console.WriteLine($"API连接测试失败: {ex.Message}");
+                Console.WriteLine($"异常详情: {ex}");
+
+                // 显示详细错误信息
+                System.Windows.MessageBox.Show($"API连接测试失败:\n\n错误信息: {ex.Message}\n\n详细信息: {ex}",
+                    "连接测试失败",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Error);
+
+                return false;
+            }
+        }
+
+        public async Task SendMessageAsync(MesAiRequest request, string? userId, Action<string> onDataReceived, Action onCompleted, Action<Exception> onError)
+        {
+            try
+            {
+                Debug.WriteLine($"=== MES AI 请求开始 ===");
                 Debug.WriteLine($"发送MES AI请求: {JsonSerializer.Serialize(request)}");
-                var jsonContent = JsonSerializer.Serialize(request);
-                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                // 构建URL，添加userId查询参数
+                var url = MES_AI_QUICK_SEND_URL;
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    url += $"?userId={Uri.EscapeDataString(userId)}";
+                }
+
+                // 根据API错误信息，服务器期望的是一个简单的字符串，而不是JSON对象
+                // 尝试直接发送消息内容作为JSON字符串
+                var content = new StringContent($"\"{request.Content}\"", Encoding.UTF8, "application/json");
+
+                Debug.WriteLine($"请求URL: {url}");
+                Debug.WriteLine($"请求内容: \"{request.Content}\"");
+                Debug.WriteLine($"Content-Type: application/json");
+                Debug.WriteLine($"HttpClient Timeout: {_httpClient.Timeout}");
 
                 // 发送API请求
-                using var response = await _httpClient.PostAsync(MES_AI_API_URL, content);
+                Debug.WriteLine("开始发送HTTP请求...");
+                using var response = await _httpClient.PostAsync(url, content);
+                Debug.WriteLine($"收到HTTP响应，状态码: {response.StatusCode}");
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -110,9 +247,32 @@ namespace WPF_MVVM_Test.Services
 
                 onCompleted?.Invoke();
             }
+            catch (HttpRequestException ex)
+            {
+                Debug.WriteLine($"=== MES AI HTTP请求异常 ===");
+                Debug.WriteLine($"异常类型: HttpRequestException");
+                Debug.WriteLine($"异常消息: {ex.Message}");
+                Debug.WriteLine($"内部异常: {ex.InnerException?.Message}");
+                onError?.Invoke(ex);
+            }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                Debug.WriteLine($"=== MES AI 请求超时 ===");
+                Debug.WriteLine($"超时时间: {_httpClient.Timeout}");
+                onError?.Invoke(new TimeoutException("请求超时，请检查网络连接或稍后重试"));
+            }
+            catch (TaskCanceledException ex)
+            {
+                Debug.WriteLine($"=== MES AI 请求被取消 ===");
+                Debug.WriteLine($"异常消息: {ex.Message}");
+                onError?.Invoke(new Exception("请求被取消"));
+            }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MES AI发送消息异常: {ex}");
+                Debug.WriteLine($"=== MES AI 未知异常 ===");
+                Debug.WriteLine($"异常类型: {ex.GetType().Name}");
+                Debug.WriteLine($"异常消息: {ex.Message}");
+                Debug.WriteLine($"堆栈跟踪: {ex.StackTrace}");
                 onError?.Invoke(ex);
             }
         }

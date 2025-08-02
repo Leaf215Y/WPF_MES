@@ -59,6 +59,7 @@ namespace WPF_MVVM_Test.MVVM_Model
         public string Content { get; set; } = string.Empty;
     }
 
+    // MES AI 响应模型
     public class MesAiResponse
     {
         [JsonPropertyName("success")]
@@ -67,22 +68,21 @@ namespace WPF_MVVM_Test.MVVM_Model
         [JsonPropertyName("content")]
         public string Content { get; set; } = string.Empty;
 
-        [JsonPropertyName("errorMessage")]
-        public string ErrorMessage { get; set; } = string.Empty;
-
         [JsonPropertyName("sessionId")]
-        public string SessionId { get; set; } = string.Empty;
+        public string? SessionId { get; set; }
 
-        [JsonPropertyName("serverMessage")]
-        public string ServerMessage { get; set; } = string.Empty;
+        [JsonPropertyName("errorMessage")]
+        public string? ErrorMessage { get; set; }
 
         [JsonPropertyName("modelName")]
-        public string ModelName { get; set; } = string.Empty;
+        public string? ModelName { get; set; }
 
-        [JsonPropertyName("processingTime")]
-        public int ProcessingTime { get; set; }
+        [JsonPropertyName("processingTimeMs")]
+        public int ProcessingTimeMs { get; set; }
 
-        [JsonPropertyName("tokensUsage")]
-        public object TokensUsage { get; set; }
+        [JsonPropertyName("tokenUsage")]
+        public object? TokenUsage { get; set; }
     }
+
+
 }
