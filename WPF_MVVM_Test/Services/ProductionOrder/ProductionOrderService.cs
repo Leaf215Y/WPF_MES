@@ -31,34 +31,57 @@ namespace WPF_MVVM_Test.Services.ProductionOrder
         {
             try
             {
-                var url = $"http://localhost:64922/api/ProductionOrder/GetProductionOrderMaterialList/{productionOrderId}";
+                var url = $"http://localhost:64922/api/ProductionOrder/GetProductionOrderMaterialList/material-list/{productionOrderId}";
                 
-                System.Diagnostics.Debug.WriteLine($"请求物料清单URL: {url}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求物料清单URL: {url}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单ID: {productionOrderId}");
                 
                 var response = await _httpClient.GetAsync(url);
+                
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料清单API响应状态码: {response.StatusCode}");
                 
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonString = await response.Content.ReadAsStringAsync();
-                    System.Diagnostics.Debug.WriteLine($"物料清单API响应: {jsonString}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料清单API响应内容: {jsonString}");
                     
                     var result = JsonSerializer.Deserialize<ProductionOrderMaterialResponse>(jsonString, _jsonOptions);
+                    
+                    if (result != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料清单数据解析成功");
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] IsSuc: {result.IsSuc}");
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Code: {result.Code}");
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Msg: {result.Msg}");
+                        System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Data是否为null: {result.Data == null}");
+                        
+                        if (result.Data?.Materials != null)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料数量: {result.Data.Materials.Count}");
+                        }
+                    }
+                    
                     return result ?? new ProductionOrderMaterialResponse { IsSuc = false, Msg = "数据解析失败" };
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"物料清单API请求失败: {response.StatusCode} - {response.ReasonPhrase}");
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 物料清单API请求失败: {response.StatusCode} - {response.ReasonPhrase}");
+                    System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 错误响应内容: {errorContent}");
+                    
                     return new ProductionOrderMaterialResponse
                     {
                         IsSuc = false,
                         Code = (int)response.StatusCode,
-                        Msg = $"请求失败: {response.ReasonPhrase}"
+                        Msg = $"请求失败: {response.StatusCode} - {response.ReasonPhrase}"
                     };
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"获取物料清单异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 获取物料清单异常: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 异常堆栈: {ex.StackTrace}");
+                
                 return new ProductionOrderMaterialResponse
                 {
                     IsSuc = false,
