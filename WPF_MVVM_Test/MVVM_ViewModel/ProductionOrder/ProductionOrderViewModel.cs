@@ -131,7 +131,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
         public ICommand RecallSelectedCommand { get; private set; }
         public ICommand ScheduleProductionCommand { get; private set; }
         public ICommand ViewProductionCommand { get; private set; }
-        public ICommand ProcessFlowCommand { get; private set; }
 
         #endregion
 
@@ -153,7 +152,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             
             ScheduleProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ScheduleProduction(order));
             ViewProductionCommand = new RelayCommand<ProductionOrderModel>(async (order) => await ViewProduction(order));
-            ProcessFlowCommand = new RelayCommand<ProductionOrderModel>(async (order) => await OpenProcessFlow(order));
         }
 
         private void InitializeData()
@@ -508,22 +506,6 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             catch (Exception ex)
             {
                 MessageBox.Show($"打开工单详情失败：{ex.Message}", "错误",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private async Task OpenProcessFlow(ProductionOrderModel order)
-        {
-            if (order == null) return;
-
-            try
-            {
-                // 工艺流程功能已集成到排产对话框中，直接打开排产对话框
-                await ScheduleProduction(order);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"打开工艺流程失败：{ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
