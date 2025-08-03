@@ -6,13 +6,13 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Input;
 using WPF_MVVM_Test.MVVM_Model;
 using WPF_MVVM_Test.MVVM_ViewModel.Bom;
 using WPF_MVVM_Test.MVVM_ViewModel.Plan;
 using WPF_MVVM_Test.Services;
 using WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder;
 using WPF_MVVM_Test.MVVM_Model.LMZWorkSchedule;
+using WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask;
 
 namespace WPF_MVVM_Test.MVVM_ViewModel
 {
@@ -95,8 +95,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 初始化生产工单ViewModel
             ProductionOrderViewModel = new ProductionOrderViewModel();
 
+            // 初始化工单任务ViewModel
+            WorkOrderTaskViewModel = new WorkOrderTaskViewModel();
+
             // 初始化AI聊天ViewModel
             ChatViewModel = new ChatViewModel();
+
+            // 初始化MES智能助手ViewModel
+            MesAiChatViewModel = new MesAiChatViewModel();
 
             // 初始化数据导出ViewModel
             ExportViewModel = new ExportViewModel();
@@ -123,7 +129,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowMaterialCommand = CreateCommand(() => CurrentPage = "物料管理");
             ShowAddProductPlanCommand = CreateCommand(() => CurrentPage = "新增生产计划");
             ShowProductOrderCommand = CreateCommand(() => CurrentPage = "生产工单");
+            ShowWorkOrderTaskCommand = CreateCommand(() => CurrentPage = "工单任务");
             ShowAiChatCommand = CreateCommand(() => CurrentPage = "AI聊天");
+            ShowMesAiChatCommand = CreateCommand(() => CurrentPage = "MES智能助手");
             ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
             ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
             
@@ -341,7 +349,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsMaterialPageVisible));
                 OnPropertyChanged(nameof(IsAddProductPlanPageVisible));
                 OnPropertyChanged(nameof(IsProductOrderPageVisible));
+                OnPropertyChanged(nameof(IsWorkOrderTaskPageVisible));
                 OnPropertyChanged(nameof(IsAiChatPageVisible));
+                OnPropertyChanged(nameof(IsMesAiChatPageVisible));
                 OnPropertyChanged(nameof(IsDataExportPageVisible));
                 OnPropertyChanged(nameof(IsProcessRoutePageVisible));
                 
@@ -366,7 +376,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         public ICommand ShowMaterialCommand { get; }
         public ICommand ShowAddProductPlanCommand { get; }
         public ICommand ShowProductOrderCommand { get; }
+        public ICommand ShowWorkOrderTaskCommand { get; }
         public ICommand ShowAiChatCommand { get; }
+        public ICommand ShowMesAiChatCommand { get; }
         public ICommand ShowDataExportCommand { get; }
         public ICommand ShowProcessRouteCommand { get; }
 
@@ -407,9 +419,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// </summary>
         public ProductionOrderViewModel ProductionOrderViewModel { get; }
 
+        /// <summary>
+        /// 工单任务ViewModel
+        /// </summary>
+        public WorkOrderTaskViewModel WorkOrderTaskViewModel { get; }
+
         /// AI聊天ViewModel实例
         /// </summary>
         public ChatViewModel ChatViewModel { get; }
+
+        /// <summary>
+        /// MES智能助手ViewModel实例
+        /// </summary>
+        public MesAiChatViewModel MesAiChatViewModel { get; }
 
         /// <summary>
         /// 数据导出ViewModel实例
@@ -469,9 +491,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 生产工单页面是否可见
         /// </summary>
         public bool IsProductOrderPageVisible => CurrentPage == "生产工单";
+
+        /// <summary>
+        /// 工单任务页面是否可见
+        /// </summary>
+        public bool IsWorkOrderTaskPageVisible => CurrentPage == "工单任务";
+
         /// AI聊天页面是否可见
         /// </summary>
         public bool IsAiChatPageVisible => CurrentPage == "AI聊天";
+
+        /// <summary>
+        /// MES智能助手页面是否可见
+        /// </summary>
+        public bool IsMesAiChatPageVisible => CurrentPage == "MES智能助手";
 
         /// <summary>
         /// 数据导出页面是否可见

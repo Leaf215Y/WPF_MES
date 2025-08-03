@@ -36,6 +36,25 @@ namespace WPF_MVVM_Test.MVVM_View
             {
                 _viewModel.PropertyChanged += ViewModel_PropertyChanged;
             }
+
+            // 在窗口加载后测试API连接
+            this.Loaded += MainWindow_Loaded;
+        }
+
+        /// <summary>
+        /// 窗口加载完成事件处理
+        /// </summary>
+        private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // 运行API连接测试
+                await TestApiConnection.RunAllTestsAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"API连接测试出错: {ex.Message}");
+            }
         }
 
         /// <summary>
