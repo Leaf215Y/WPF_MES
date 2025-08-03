@@ -98,10 +98,6 @@
                         Command="{Binding RecallSelectedCommand}"/>
                 <Button Content="🔄 刷新" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0"
                         Command="{Binding RefreshCommand}"/>
-                <Button Content="➕ 新增工单" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,10,0"
-                        Command="{Binding AddProductionOrderCommand}"/>
-                <Button Content="📊 导出" Style="{StaticResource PrimaryButtonStyle}"
-                        Command="{Binding ExportCommand}"/>
             </StackPanel>
         </Grid>
 
@@ -254,32 +250,34 @@
                         </DataGridTemplateColumn>
                         
                         <!-- 操作列 -->
-                        <DataGridTemplateColumn Header="操作" Width="100" IsReadOnly="True">
+                        <DataGridTemplateColumn Header="操作" Width="200" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="排产" 
-                                                   Foreground="#1890FF" 
-                                                   Cursor="Hand" 
-                                                   FontSize="12"
-                                                   Visibility="{Binding CanSchedule, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Command="{Binding DataContext.ScheduleProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
-                                                             CommandParameter="{Binding}" 
-                                                             MouseAction="LeftClick"/>
-                                            </TextBlock.InputBindings>
-                                        </TextBlock>
-                                        <TextBlock Text="查看" 
-                                                   Foreground="#1890FF" 
-                                                   Cursor="Hand" 
-                                                   FontSize="12"
-                                                   Visibility="{Binding CanView, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Command="{Binding DataContext.ViewProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
-                                                             CommandParameter="{Binding}" 
-                                                             MouseAction="LeftClick"/>
-                                            </TextBlock.InputBindings>
-                                        </TextBlock>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <!-- 查看按钮 -->
+                                        <Button Content="👁️ 查看" 
+                                                Background="#1890FF" 
+                                                Foreground="White" 
+                                                BorderThickness="0" 
+                                                Padding="8,4" 
+                                                Margin="2" 
+                                                Cursor="Hand" 
+                                                FontSize="12"
+                                                Command="{Binding DataContext.ViewProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
+                                                CommandParameter="{Binding}"/>
+                                        
+                                        <!-- 排产按钮 -->
+                                        <Button Content="📅 排产" 
+                                                Background="#52C41A" 
+                                                Foreground="White" 
+                                                BorderThickness="0" 
+                                                Padding="8,4" 
+                                                Margin="2" 
+                                                Cursor="Hand" 
+                                                FontSize="12"
+                                                Visibility="{Binding CanSchedule, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                Command="{Binding DataContext.ScheduleProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
+                                                CommandParameter="{Binding}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
