@@ -129,6 +129,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             
             // 新增：报工质检命令初始化
             ShowWorkReportQualityCommand = CreateCommand(() => CurrentPage = "报工质检");
+            ShowInspectionRecordsCommand = CreateCommand(() => CurrentPage = "质检记录");
             
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
@@ -347,6 +348,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 // 新增：报工质检页面可见性通知
                 OnPropertyChanged(nameof(IsWorkReportQualityPageVisible));
                 OnPropertyChanged(nameof(IsWorkReportQualityDetailPageVisible));
+                OnPropertyChanged(nameof(IsInspectionRecordsPageVisible));
                 
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
@@ -372,6 +374,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 报工质检页面显示命令
         /// </summary>
         public ICommand ShowWorkReportQualityCommand { get; }
+
+        /// <summary>
+        /// 质检记录页面显示命令
+        /// </summary>
+        public ICommand ShowInspectionRecordsCommand { get; }
 
         public ICommand LogoutCommand { get; }
 
@@ -485,6 +492,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
         /// 报工质检详情页面是否可见
         /// </summary>
         public bool IsWorkReportQualityDetailPageVisible => CurrentPage == "报工质检详情";
+
+        /// <summary>
+        /// 质检记录页面是否可见
+        /// </summary>
+        public bool IsInspectionRecordsPageVisible => CurrentPage == "质检记录";
 
         /// <summary>
         /// 系统设置页面是否可见

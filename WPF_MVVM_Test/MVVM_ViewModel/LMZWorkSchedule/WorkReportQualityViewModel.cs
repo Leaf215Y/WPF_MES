@@ -21,7 +21,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         private string _statusFilter = "";
         private ObservableCollection<WorkReportQualityItem> _workReportQualityItems = new();
         private int _currentPageIndex = 1;
-        private int _pageSize = 20;
+        private int _pageSize = 10;
         private int _totalCount = 0;
         private int _totalPage = 0;
         private bool _isLoading = false;

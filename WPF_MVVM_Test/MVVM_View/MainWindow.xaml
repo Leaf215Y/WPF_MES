@@ -250,6 +250,19 @@
                             HorizontalContentAlignment="Left"
                             Margin="10,5"
                             Cursor="Hand"/>
+
+                    <!-- 新增：质检记录菜单项 -->
+                    <Button Command="{Binding ShowInspectionRecordsCommand}"
+                            Content="📋 质检记录"
+                            Height="50"
+                            FontSize="14"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Margin="10,5"
+                            Cursor="Hand"/>
                     
                     <Button Command="{Binding ShowAiChatCommand}"
                             Content="🤖 AI助手"
@@ -385,6 +398,11 @@
                         <!-- 报工质检详情页面 -->
                         <ContentControl Visibility="{Binding IsWorkReportQualityDetailPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <lmz:WorkReportQualityDetail DataContext="{Binding WorkReportQualityDetailViewModel}"/>
+                        </ContentControl>
+
+                        <!-- 质检记录页面 -->
+                        <ContentControl Visibility="{Binding IsInspectionRecordsPageVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <lmz:InspectionRecords/>
                         </ContentControl>
 
                         <!-- AI聊天页面 -->
