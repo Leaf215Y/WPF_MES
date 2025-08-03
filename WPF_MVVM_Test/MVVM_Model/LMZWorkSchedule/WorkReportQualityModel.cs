@@ -8,7 +8,7 @@ namespace WPF_MVVM_Test.MVVM_Model.LMZWorkSchedule
     /// </summary>
     public class WorkReportQualityItem
     {
-        public string? Id { get; set; }
+        public Guid? Id { get; set; }
         public int? SequenceNumber { get; set; }
         public string? TaskNumber { get; set; }
         public string? InspectionCode { get; set; }

@@ -5,8 +5,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:vm="clr-namespace:WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule"
+             xmlns:converters="clr-namespace:WPF_MVVM_Test.MVVM_View.Converters"
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="1000">
+
+    <UserControl.Resources>
+        <converters:SelectedCountConverter x:Key="SelectedCountConverter"/>
+    </UserControl.Resources>
 
 
 
@@ -41,13 +46,40 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 标题 -->
-                <TextBlock Grid.Column="1"
-                           Text="报工质检详情"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center"
-                           Foreground="#2E3440"/>
+                <!-- 标题和操作按钮 -->
+                <Grid Grid.Column="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <!-- 标题 -->
+                    <TextBlock Grid.Column="0"
+                               Text="报工质检详情"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"
+                               Foreground="#2E3440"/>
+                    
+                    <!-- 保存按钮 -->
+                    <Button Grid.Column="1"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Command="{Binding SaveCommand}"
+                            Height="40"
+                            Width="100"
+                            Background="#4CAF50"
+                            BorderBrush="#4CAF50"
+                            IsEnabled="{Binding CanSave}">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ContentSave" 
+                                                     Width="16" 
+                                                     Height="16" 
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,5,0"/>
+                            <TextBlock Text="保存" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Grid>
         </materialDesign:Card>
 
@@ -429,6 +461,201 @@
                                 <TextBlock Text="{Binding CurrentItem.OrderActualEndTime, StringFormat=yyyy-MM-dd HH:mm}" FontSize="14" Margin="0,5,0,0"/>
                             </StackPanel>
                         </Grid>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <!-- 质检方案选择 -->
+                <materialDesign:Card Margin="0,0,0,10" Padding="20">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <TextBlock Grid.Column="0"
+                                       Text="质检方案选择" 
+                                       FontSize="16" 
+                                       FontWeight="Bold" 
+                                       Foreground="#2E3440"
+                                       VerticalAlignment="Center"/>
+                            
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Command="{Binding SelectAllCommand}"
+                                    Height="32"
+                                    Padding="10,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Width="16" 
+                                                             Height="16" 
+                                                             VerticalAlignment="Center"
+                                                             Margin="0,0,5,0">
+                                        <materialDesign:PackIcon.Style>
+                                            <Style TargetType="materialDesign:PackIcon">
+                                                <Setter Property="Kind" Value="CheckboxBlankOutline"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAllSelected}" Value="True">
+                                                        <Setter Property="Kind" Value="CheckboxMarked"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </materialDesign:PackIcon.Style>
+                                    </materialDesign:PackIcon>
+                                    <TextBlock Text="全选" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        
+                        <!-- 加载提示 -->
+                        <StackPanel HorizontalAlignment="Center" Margin="0,20">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLoadingPlans}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                         IsIndeterminate="True"
+                                         Width="40"
+                                         Height="40"/>
+                            <TextBlock Text="正在加载质检方案..." 
+                                       HorizontalAlignment="Center"
+                                       Margin="0,10,0,0"
+                                       Foreground="#666"/>
+                        </StackPanel>
+                        
+                        <!-- 质检方案列表 -->
+                        <DataGrid ItemsSource="{Binding QualityInspectionPlans}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  CanUserReorderColumns="False"
+                                  CanUserResizeRows="False"
+                                  SelectionMode="Extended"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column"
+                                  MaxHeight="300">
+                            <DataGrid.Style>
+                                <Style TargetType="DataGrid" BasedOn="{StaticResource MaterialDesignDataGrid}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLoadingPlans}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.Style>
+                            
+                            <DataGrid.Columns>
+                                <!-- 选择列 -->
+                                <DataGridTemplateColumn Header="选择" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                
+                                <!-- 方案名称 -->
+                                <DataGridTextColumn Header="方案名称" 
+                                                    Binding="{Binding PlanName}" 
+                                                    Width="150"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 方案编号 -->
+                                <DataGridTextColumn Header="方案编号" 
+                                                    Binding="{Binding PlanCode}" 
+                                                    Width="150"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 检测类别 -->
+                                <DataGridTextColumn Header="检测类别" 
+                                                    Binding="{Binding DetectionCategory}" 
+                                                    Width="120"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 检测类型 -->
+                                <DataGridTextColumn Header="检测类型" 
+                                                    Binding="{Binding DetectionTypes}" 
+                                                    Width="120"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 状态 -->
+                                <DataGridTemplateColumn Header="状态" Width="80">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" 
+                                                    Padding="8,4" 
+                                                    HorizontalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#E8F5E8"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="禁用">
+                                                                <Setter Property="Background" Value="#FFEBEE"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Status}" FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#388E3C"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="禁用">
+                                                                    <Setter Property="Foreground" Value="#D32F2F"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                
+                                <!-- 版本 -->
+                                <DataGridTextColumn Header="版本" 
+                                                    Binding="{Binding Version}" 
+                                                    Width="60"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 生效时间 -->
+                                <DataGridTextColumn Header="生效时间" 
+                                                    Binding="{Binding EffectiveTime, StringFormat=yyyy-MM-dd HH:mm}" 
+                                                    Width="140"
+                                                    IsReadOnly="True"/>
+                                
+                                <!-- 备注 -->
+                                <DataGridTextColumn Header="备注" 
+                                                    Binding="{Binding Remark}" 
+                                                    Width="*"
+                                                    IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        
+                        <!-- 选择统计 -->
+                        <TextBlock Text="{Binding QualityInspectionPlans, Converter={StaticResource SelectedCountConverter}}"
+                                   Margin="0,10,0,0"
+                                   FontSize="12"
+                                   Foreground="#666">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLoadingPlans}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </materialDesign:Card>
 
