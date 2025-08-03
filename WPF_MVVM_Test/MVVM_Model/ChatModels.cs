@@ -1,13 +1,60 @@
 using System;
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace WPF_MVVM_Test.MVVM_Model
 {
-    public class ChatMessage
+    public class ChatMessage : INotifyPropertyChanged
     {
-        public string Content { get; set; } = string.Empty;
-        public bool IsUser { get; set; }
-        public DateTime Timestamp { get; set; } = DateTime.Now;
+        private string _content = string.Empty;
+        private bool _isUser;
+        private DateTime _timestamp = DateTime.Now;
+
+        public string Content
+        {
+            get => _content;
+            set
+            {
+                if (_content != value)
+                {
+                    _content = value;
+                    OnPropertyChanged(nameof(Content));
+                }
+            }
+        }
+
+        public bool IsUser
+        {
+            get => _isUser;
+            set
+            {
+                if (_isUser != value)
+                {
+                    _isUser = value;
+                    OnPropertyChanged(nameof(IsUser));
+                }
+            }
+        }
+
+        public DateTime Timestamp
+        {
+            get => _timestamp;
+            set
+            {
+                if (_timestamp != value)
+                {
+                    _timestamp = value;
+                    OnPropertyChanged(nameof(Timestamp));
+                }
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected virtual void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
 
     public class ChatRequest
