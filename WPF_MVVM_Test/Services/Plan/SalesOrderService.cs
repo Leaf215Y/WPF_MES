@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Plan;
 
@@ -13,19 +14,21 @@ namespace WPF_MVVM_Test.Services
     {
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
-        private const string BASE_URL = "http://localhost:64922/api/Sales/GetSalesOrderList"; // 替换为你的实际API地址
+        private const string BASE_URL = "http://8.140.242.140:8888/api/Sales/GetSalesOrderList"; // 替换为你的实际API地址
 
         public SalesOrderService()
         {
             _httpClient = new HttpClient();
             _httpClient.Timeout = TimeSpan.FromSeconds(30);
             _httpClient.DefaultRequestHeaders.Add("accept", "text/plain");
-            
+
             _jsonOptions = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = true
+                WriteIndented = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
             };
         }
 
@@ -65,9 +68,9 @@ namespace WPF_MVVM_Test.Services
                     {
                         // 为每个项目添加序号
                         AssignIndexToOrders(apiResponse.Data.Data, (pageIndex - 1) * pageSize);
-                        
+
                         System.Diagnostics.Debug.WriteLine($"✅ 成功获取 {apiResponse.Data.Data.Count} 条记录，总计 {apiResponse.Data.TotalCount} 条");
-                        
+
                         return (
                             apiResponse.Data.Data,
                             apiResponse.Data.TotalCount,
@@ -87,7 +90,7 @@ namespace WPF_MVVM_Test.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"🚨 获取销售订单列表异常: {ex.Message}");
-                
+
                 // API调用失败时，返回测试数据作为备选
                 System.Diagnostics.Debug.WriteLine("🔄 API调用失败，使用测试数据");
                 return GetTestData(salesCode, pageIndex, pageSize);
@@ -107,7 +110,7 @@ namespace WPF_MVVM_Test.Services
                 queryParams.Add($"SalesCode={Uri.EscapeDataString(salesCode)}");
                 System.Diagnostics.Debug.WriteLine($"🔍 添加销售编号搜索: {salesCode}");
             }
-            
+
             if (!string.IsNullOrWhiteSpace(salesName))
             {
                 queryParams.Add($"SalesName={Uri.EscapeDataString(salesName)}");
@@ -120,7 +123,7 @@ namespace WPF_MVVM_Test.Services
 
             var result = string.Join("&", queryParams);
             System.Diagnostics.Debug.WriteLine($"🌐 完整查询参数: {result}");
-            
+
             return result;
         }
 
@@ -132,7 +135,7 @@ namespace WPF_MVVM_Test.Services
             for (int i = 0; i < orders.Count; i++)
             {
                 orders[i].Index = skipCount + i + 1;
-                
+
                 System.Diagnostics.Debug.WriteLine($"📊 订单 {orders[i].Index}: " +
                     $"编号={orders[i].SalesCode}, " +
                     $"名称={orders[i].SalesName}, " +
@@ -159,7 +162,7 @@ namespace WPF_MVVM_Test.Services
             // 搜索过滤
             if (!string.IsNullOrEmpty(searchKeyword))
             {
-                testData = testData.Where(o => 
+                testData = testData.Where(o =>
                     o.SalesCode.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase) ||
                     o.SalesName.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase) ||
                     o.CustomerName.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase) ||

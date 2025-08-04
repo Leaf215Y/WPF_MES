@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
@@ -17,7 +17,7 @@ namespace WPF_MVVM_Test.Services.Plan
     {
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
-        private const string BASE_URL = "http://localhost:64922/api/ProductionPlans";
+        private const string BASE_URL = "http://8.140.242.140:8888/api/ProductionPlans";
 
         public ProductPlanService()
         {
@@ -275,7 +275,7 @@ namespace WPF_MVVM_Test.Services.Plan
         {
             try
             {
-                var decomposeUrl = $"http://localhost:64922/api/BomDecomposition/decompose/{planId}";
+                var decomposeUrl = $"http://8.140.242.140:8888/api/BomDecomposition/decompose/{planId}";
                 System.Diagnostics.Debug.WriteLine($"🌐 分解生产计划请求URL: {decomposeUrl}");
 
                 // 使用POST请求进行分解操作

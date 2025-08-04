@@ -13,7 +13,7 @@ namespace WPF_MVVM_Test.Services.LMZWorkSchedule
     public class WorkReportQualityService : IDisposable
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922/api/LMZWorkSchedule";
+        private readonly string _baseUrl = "http://8.140.242.140:8888/api/LMZWorkSchedule";
 
         public WorkReportQualityService()
         {

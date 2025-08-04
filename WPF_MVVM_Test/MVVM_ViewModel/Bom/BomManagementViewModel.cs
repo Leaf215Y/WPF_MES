@@ -32,7 +32,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         {
             _bomService = new BomService();
             BomItems = new ObservableCollection<BomItem>();
-            
+
             // 初始化命令
             SearchCommand = CreateCommand(ExecuteSearch);
             RefreshCommand = CreateCommand(ExecuteRefresh);
@@ -45,8 +45,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             EditBomCommand = CreateCommand<BomItem>(ExecuteEditBom);
             AddBomCommand = CreateCommand(ExecuteAddBom);
 
+            // 订阅静态刷新事件
+            RequestRefreshData += OnRequestRefreshData;
+
             // 初始加载数据
             _ = LoadBomDataAsync();
+        }
+
+        /// <summary>
+        /// 处理静态刷新事件
+        /// </summary>
+        private async void OnRequestRefreshData()
+        {
+            await LoadBomDataAsync();
         }
 
         #region 属性
@@ -175,16 +186,16 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// <summary>
         /// 分页信息显示
         /// </summary>
-        public string PageInfo 
+        public string PageInfo
         {
             get
             {
                 if (IsLoading)
                     return "正在加载数据...";
-                
+
                 if (TotalCount == 0)
                     return "暂无数据";
-                
+
                 return $"第 {CurrentPageIndex} 页，共 {TotalPage} 页，总计 {TotalCount} 条记录";
             }
         }
@@ -256,6 +267,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// 页面导航事件 - 用于通知主窗口切换页面
         /// </summary>
         public static event Action<string> RequestNavigateToPage;
+
+        /// <summary>
+        /// 静态刷新事件 - 用于通知所有BomManagementViewModel实例刷新数据
+        /// </summary>
+        public static event Action? RequestRefreshData;
+
+        /// <summary>
+        /// 静态方法 - 触发刷新数据事件
+        /// </summary>
+        public static void TriggerRefreshData()
+        {
+            RequestRefreshData?.Invoke();
+        }
 
         #endregion
 
@@ -398,7 +422,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             if (bomItem == null) return;
 
             // TODO: 实现分解BOM功能
-            MessageBox.Show($"分解BOM功能开发中...\nBOM编号: {bomItem.BomNumber}\n产品名称: {bomItem.ProductName}", 
+            MessageBox.Show($"分解BOM功能开发中...\nBOM编号: {bomItem.BomNumber}\n产品名称: {bomItem.ProductName}",
                           "功能提示", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -428,7 +452,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             // 触发页面导航事件，通知主窗口切换到BOM新增页面
             RequestNavigateToPage?.Invoke("BOM新增");
         }
-        
+
 
         #endregion
 

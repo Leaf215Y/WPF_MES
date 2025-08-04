@@ -14,7 +14,7 @@ namespace WPF_MVVM_Test.Services.Material
     public class MaterialService
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922/api/Material";
+        private readonly string _baseUrl = "http://8.140.242.140:8888/api/Material";
 
         public MaterialService()
         {

@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using WPF_MVVM_Test.MVVM_Model.Common;
 
 namespace WPF_MVVM_Test.MVVM_Services
@@ -15,13 +16,15 @@ namespace WPF_MVVM_Test.MVVM_Services
         public HttpService()
         {
             _httpClient = new HttpClient();
-            _httpClient.BaseAddress = new Uri("http://localhost:64922/");
+            _httpClient.BaseAddress = new Uri("http://8.140.242.140:8888/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
-            
+
             _jsonOptions = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true,
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
             };
         }
 
@@ -31,10 +34,10 @@ namespace WPF_MVVM_Test.MVVM_Services
             {
                 var response = await _httpClient.GetAsync(url);
                 response.EnsureSuccessStatusCode();
-                
+
                 var content = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<ApiResponse<T>>(content, _jsonOptions);
-                
+
                 return result;
             }
             catch (HttpRequestException ex)
@@ -72,16 +75,16 @@ namespace WPF_MVVM_Test.MVVM_Services
             {
                 var json = JsonSerializer.Serialize(data, _jsonOptions);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
-                
+
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 发送POST请求到: {url}");
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求内容: {json}");
-                
+
                 var response = await _httpClient.PostAsync(url, content);
-                
+
                 var responseContent = await response.Content.ReadAsStringAsync();
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应状态码: {response.StatusCode}");
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 响应内容: {responseContent}");
-                
+
                 if (!response.IsSuccessStatusCode)
                 {
                     return new ApiResponse<T>
@@ -91,7 +94,7 @@ namespace WPF_MVVM_Test.MVVM_Services
                         Msg = $"HTTP请求错误: Response status code does not indicate success: {(int)response.StatusCode} ({response.StatusCode}). Response: {responseContent}"
                     };
                 }
-                
+
                 var result = JsonSerializer.Deserialize<ApiResponse<T>>(responseContent, _jsonOptions);
                 return result ?? new ApiResponse<T>
                 {
@@ -138,13 +141,13 @@ namespace WPF_MVVM_Test.MVVM_Services
             {
                 var json = JsonSerializer.Serialize(data, _jsonOptions);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
-                
+
                 var response = await _httpClient.PutAsync(url, content);
                 response.EnsureSuccessStatusCode();
-                
+
                 var responseContent = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<ApiResponse<T>>(responseContent, _jsonOptions);
-                
+
                 return result;
             }
             catch (HttpRequestException ex)
@@ -182,10 +185,10 @@ namespace WPF_MVVM_Test.MVVM_Services
             {
                 var response = await _httpClient.DeleteAsync(url);
                 response.EnsureSuccessStatusCode();
-                
+
                 var content = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<ApiResponse<T>>(content, _jsonOptions);
-                
+
                 return result;
             }
             catch (HttpRequestException ex)
@@ -222,4 +225,4 @@ namespace WPF_MVVM_Test.MVVM_Services
             _httpClient?.Dispose();
         }
     }
-} 
+}

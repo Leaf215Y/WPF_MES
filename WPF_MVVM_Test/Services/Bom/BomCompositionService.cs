@@ -1,6 +1,7 @@
 using System;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Bom;
 
@@ -12,7 +13,7 @@ namespace WPF_MVVM_Test.Services.Bom
     public class BomCompositionService
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922/api/ProductionPlans";
+        private readonly string _baseUrl = "http://8.140.242.140:8888/api/ProductionPlans";
 
         public BomCompositionService()
         {
@@ -29,24 +30,26 @@ namespace WPF_MVVM_Test.Services.Bom
             try
             {
                 var url = $"{_baseUrl}/bom-tree/{bomId}";
-                
+
                 System.Diagnostics.Debug.WriteLine($"请求BOM组成数据，URL: {url}");
-                
+
                 var response = await _httpClient.GetAsync(url);
-                
+
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonString = await response.Content.ReadAsStringAsync();
-                    
+
                     System.Diagnostics.Debug.WriteLine($"BOM组成API响应: {jsonString}");
-                    
+
                     var options = new JsonSerializerOptions
                     {
-                        PropertyNameCaseInsensitive = true
+                        PropertyNameCaseInsensitive = true,
+                        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
                     };
-                    
+
                     var result = JsonSerializer.Deserialize<BomCompositionApiResponse>(jsonString, options);
-                    
+
                     if (result != null)
                     {
                         System.Diagnostics.Debug.WriteLine($"BOM组成数据解析成功，数据数量: {result.Data?.Count ?? 0}");

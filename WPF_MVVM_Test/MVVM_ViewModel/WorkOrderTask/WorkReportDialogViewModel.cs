@@ -223,18 +223,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask
             return new WorkReportRequest
             {
                 WorkOrderTaskId = CurrentTask.Id,
+                InspectionCode = "INS001", // 默认检验代码
                 InspectionName = InspectionName,
                 InspectionType = InspectionType,
-                ProductId = "默认产品ID", // 需要从任务中获取
-                ProcessStepId = "默认工艺步骤ID", // 需要从任务中获取
-                StationId = CurrentTask.StationName,
-                ReportId = Guid.NewGuid().ToString(),
-                InspectorId = "当前用户ID", // 需要从当前登录用户获取
-                ReportQuantity = ReportQuantity,
-                ReportTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                InspectionTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                ProductId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认产品ID
+                ProcessStepId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认工艺步骤ID
+                StationId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认站点ID
+                TeamId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认班组ID
+                ReporterId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认报告人ID
+                InspectorId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认检验员ID
+                ReportedQuantity = ReportQuantity,
+                ReportTime = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                InspectionTime = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
                 InspectionDepartment = InspectionDepartment,
-                TestQuantity = TestQuantity,
+                TestedQuantity = TestQuantity,
                 QualifiedQuantity = QualifiedQuantity,
                 UnqualifiedQuantity = UnqualifiedQuantity,
                 OverallResult = OverallResult,

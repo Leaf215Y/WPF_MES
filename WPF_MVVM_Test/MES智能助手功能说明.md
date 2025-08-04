@@ -10,7 +10,7 @@
 
 - **WPF_MVVM_Test\Services\MesAiService.cs**
   - 新的 MES AI 服务类
-  - 调用新的 API 接口：`http://localhost:64922/api/LangChain/quick-send`
+  - 调用新的 API 接口：`http://8.140.242.140:8888/api/LangChain/quick-send`
   - 使用简化的请求格式，只需要发送 content 字段
 
 ### 2. 模型层

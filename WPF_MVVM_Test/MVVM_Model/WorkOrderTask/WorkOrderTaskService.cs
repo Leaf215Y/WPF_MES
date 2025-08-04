@@ -32,26 +32,33 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         {
             try
             {
+                System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 开始调用API获取数据，页码={pageIndex}, 页大小={pageSize}");
                 var response = await _apiService.GetWorkOrderTaskPageAsync(pageIndex, pageSize);
+                System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: API调用完成，IsSuc={response?.IsSuc}, Data是否为null={response?.Data == null}");
 
                 if (response.IsSuc && response.Data != null)
                 {
+                    System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: API返回数据项数={response.Data.Data?.Count ?? 0}, 总数={response.Data.TotalCount}");
+
                     var tasks = new List<WorkOrderTaskModel>();
                     for (int i = 0; i < response.Data.Data.Count; i++)
                     {
                         var apiModel = response.Data.Data[i];
                         var uiModel = _apiService.ConvertToUIModel(apiModel, (pageIndex - 1) * pageSize + i + 1);
                         tasks.Add(uiModel);
+                        System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 转换任务 {i + 1}: {uiModel.TaskNumber} - {uiModel.TaskName}");
                     }
 
                     // 更新缓存
                     _cachedTasks = tasks;
 
+                    System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 数据转换完成，返回{tasks.Count}个任务");
                     return (tasks, response.Data.TotalCount);
                 }
                 else
                 {
                     // API调用失败，返回空数据
+                    System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: API调用失败，返回空数据。错误信息: {response?.Msg}");
                     return (new List<WorkOrderTaskModel>(), 0);
                 }
             }
@@ -128,9 +135,9 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 filteredTasks = filteredTasks.Where(t =>
-                    t.TaskNumber.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                    t.TaskName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                    t.StationName.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+                    (t.TaskNumber != null && t.TaskNumber.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (t.TaskName != null && t.TaskName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (t.StationName != null && t.StationName.Contains(searchText, StringComparison.OrdinalIgnoreCase)));
             }
 
             // 状态筛选
@@ -285,18 +292,20 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
             return new WorkReportRequest
             {
                 WorkOrderTaskId = task.Id,
+                InspectionCode = "INS001", // 默认检验代码
                 InspectionName = task.TaskName,
                 InspectionType = "质量检验", // 默认值，可根据需要调整
-                ProductId = "默认产品ID", // 需要从任务中获取或设置
-                ProcessStepId = "默认工艺步骤ID", // 需要从任务中获取或设置
-                StationId = task.StationName,
-                ReportId = Guid.NewGuid().ToString(),
-                InspectorId = "当前用户ID", // 需要从当前登录用户获取
-                ReportQuantity = reportQuantity,
-                ReportTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                InspectionTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                ProductId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认产品ID
+                ProcessStepId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认工艺步骤ID
+                StationId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认站点ID
+                TeamId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认班组ID
+                ReporterId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认报告人ID
+                InspectorId = "3fa85f64-5717-4562-b3fc-2c963f66afa6", // 默认检验员ID
+                ReportedQuantity = reportQuantity,
+                ReportTime = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                InspectionTime = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
                 InspectionDepartment = "质量部", // 默认值，可根据需要调整
-                TestQuantity = testQuantity,
+                TestedQuantity = testQuantity,
                 QualifiedQuantity = qualifiedQuantity,
                 UnqualifiedQuantity = unqualifiedQuantity,
                 OverallResult = overallResult,

@@ -15,7 +15,7 @@ namespace WPF_MVVM_Test.Services.Plan
     {
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
-        private const string BASE_URL = "http://localhost:64922/api/Productentity/GetProductList";
+        private const string BASE_URL = "http://8.140.242.140:8888/api/Productentity/GetProductList";
 
         public ProductService()
         {

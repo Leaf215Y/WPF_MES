@@ -647,7 +647,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.ProductionOrder
             try
             {
                 using var httpClient = new System.Net.Http.HttpClient();
-                httpClient.BaseAddress = new Uri("http://localhost:64922/");
+                httpClient.BaseAddress = new Uri("http://8.140.242.140:8888/");
                 httpClient.DefaultRequestHeaders.Add("Accept", "text/plain");
 
                 // 创建与curl命令完全一致的JSON数据 - 不使用dto包装

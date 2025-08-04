@@ -12,7 +12,7 @@ namespace WPF_MVVM_Test.Services.Process
     public class ProcessStepService
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922/api/Bom/routing";
+        private readonly string _baseUrl = "http://8.140.242.140:8888/api/Bom/routing";
 
         public ProcessStepService()
         {
@@ -97,7 +97,7 @@ namespace WPF_MVVM_Test.Services.Process
             {
                 // 添加时间戳参数防止缓存，确保每次都获取最新数据
                 var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                var url = $"http://localhost:64922/api/Bom/process/{processStepId}/materials";
+                var url = $"http://8.140.242.140:8888/api/Bom/process/{processStepId}/materials";
 
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求工序物料数据，URL: {url}");
 

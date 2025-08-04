@@ -19,7 +19,7 @@ namespace WPF_MVVM_Test.Services
         public ApiService()
         {
             _httpClient = new HttpClient();
-            _baseUrl = "http://localhost:64922"; // 根据你的API地址调整
+            _baseUrl = "http://8.140.242.140:8888"; // 根据你的API地址调整
             
             // 设置默认请求头
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");

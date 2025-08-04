@@ -688,7 +688,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Plan
             {
                 using (var client = new HttpClient())
                 {
-                    var url = $"http://localhost:64922/api/ProductionPlans/bom-structure/{bomId}";
+                    var url = $"http://8.140.242.140:8888/api/ProductionPlans/bom-structure/{bomId}";
                     var response = await client.GetStringAsync(url);
                     var result = JsonConvert.DeserializeObject<BomTreeApiResponse>(response);
                     BomTree.Clear();

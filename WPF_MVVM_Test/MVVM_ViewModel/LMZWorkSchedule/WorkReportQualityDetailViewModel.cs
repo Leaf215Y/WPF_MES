@@ -31,22 +31,22 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         {
             // 初始化API服务
             _apiService = new ApiService();
-            
+
             // 初始化集合
             _qualityInspectionPlans = new ObservableCollection<QualityInspectionPlan>();
-            
+
             // 初始化命令
             BackCommand = CreateCommand(ExecuteBack);
             SaveCommand = CreateCommand(async () => await ExecuteSaveAsync(), () => CanSave && !IsSaving);
             SelectAllCommand = CreateCommand(ExecuteSelectAll);
-            
+
             // 从MainWindowViewModel获取当前项目数据
             LoadCurrentItem();
-            
+
             // 加载质检方案
             _ = LoadQualityInspectionPlansAsync();
         }
-        
+
         /// <summary>
         /// 加载当前项目数据
         /// </summary>
@@ -57,7 +57,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
                 CurrentItem = WPF_MVVM_Test.MVVM_ViewModel.MainWindowViewModel.CurrentWorkReportQualityItem;
             }
         }
-        
+
         /// <summary>
         /// 刷新当前项目数据（公共方法，供外部调用）
         /// </summary>
@@ -72,8 +72,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         public WorkReportQualityItem? CurrentItem
         {
             get => _currentItem;
-            set 
-            { 
+            set
+            {
                 SetProperty(ref _currentItem, value);
                 UpdateCanSave();
             }
@@ -94,8 +94,8 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         public bool IsSaving
         {
             get => _isSaving;
-            set 
-            { 
+            set
+            {
                 SetProperty(ref _isSaving, value);
                 UpdateCanSave();
             }
@@ -180,9 +180,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             try
             {
                 IsLoadingPlans = true;
-                
+
                 var result = await _apiService.GetQualityInspectionPlansAsync();
-                
+
                 // 无论API成功还是失败，都会返回数据（失败时返回测试数据）
                 if (result.Data != null)
                 {
@@ -193,7 +193,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
                         plan.PropertyChanged += Plan_PropertyChanged;
                         QualityInspectionPlans.Add(plan);
                     }
-                    
+
                     UpdateCanSave();
                 }
             }
@@ -285,7 +285,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
 
                 // 调用API，使用选中的质检方案ID
                 var result = await _apiService.ProcessQualityInspectionAsync(
-                    CurrentItem.Id ?? new Guid(), 
+                    CurrentItem.Id ?? new Guid(),
                     selectedPlanIds);
 
                 if (result.IsSuc && result.Data?.IsSuccess == true)
@@ -308,6 +308,9 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
                         CurrentItem.Status = result.Data.Status;
                         OnPropertyChanged(nameof(CurrentItem));
                     }
+
+                    // 通知质检列表页面刷新数据
+                    TriggerQualityListRefresh();
 
                     // 可选：保存成功后返回列表页面
                     // RequestNavigateToPage?.Invoke("报工质检");
@@ -345,6 +348,23 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             CanSave = CurrentItem != null && !IsSaving && QualityInspectionPlans.Any(p => p.IsSelected);
         }
 
+        /// <summary>
+        /// 触发质检列表页面刷新
+        /// </summary>
+        private void TriggerQualityListRefresh()
+        {
+            try
+            {
+                // 通过静态方法触发质检列表页面的数据刷新
+                WorkReportQualityViewModel.TriggerRefreshData();
+                System.Diagnostics.Debug.WriteLine("已触发质检列表页面数据刷新");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"触发质检列表刷新失败: {ex.Message}");
+            }
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -354,7 +374,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
                 {
                     plan.PropertyChanged -= Plan_PropertyChanged;
                 }
-                
+
                 // 清理资源
                 CurrentItem = null;
                 _apiService?.Dispose();

@@ -30,7 +30,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         public WorkReportQualityViewModel()
         {
             _workReportQualityService = new WorkReportQualityService();
-            
+
             // 初始化命令
             SearchCommand = CreateCommand(ExecuteSearch);
             RefreshCommand = CreateCommand(ExecuteRefresh);
@@ -39,9 +39,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             NextPageCommand = CreateCommand(ExecuteNextPage, CanExecuteNextPage);
             LastPageCommand = CreateCommand(ExecuteLastPage, CanExecuteLastPage);
             GoToPageCommand = CreateCommand(ExecuteGoToPage, CanExecuteGoToPage);
-            
+
             // 详情相关命令
             ViewDetailsCommand = CreateCommand<WorkReportQualityItem>(ExecuteViewDetails);
+
+            // 订阅静态刷新事件
+            RefreshDataRequested += async () => await LoadWorkReportQualityDataAsync();
 
             // 初始化加载数据
             _ = LoadWorkReportQualityDataAsync();
@@ -184,10 +187,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             {
                 if (IsLoading)
                     return "加载中...";
-                
+
                 if (TotalCount == 0)
                     return "暂无数据";
-                
+
                 return $"第 {CurrentPageIndex} 页，共 {TotalPage} 页，总计 {TotalCount} 条记录";
             }
         }
@@ -203,7 +206,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         public ICommand NextPageCommand { get; }
         public ICommand LastPageCommand { get; }
         public ICommand GoToPageCommand { get; }
-        
+
         /// <summary>
         /// 查看详情命令
         /// </summary>
@@ -283,7 +286,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         /// </summary>
         private async void ExecuteGoToPage()
         {
-            if (int.TryParse(JumpToPage, out int pageNumber) && 
+            if (int.TryParse(JumpToPage, out int pageNumber) &&
                 pageNumber >= 1 && pageNumber <= TotalPage)
             {
                 CurrentPageIndex = pageNumber;
@@ -297,7 +300,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
         private void ExecuteViewDetails(WorkReportQualityItem item)
         {
             if (item == null) return;
-            
+
             // 触发页面导航事件，通知主窗口切换到详情页面
             RequestNavigateToPage?.Invoke("报工质检详情", item);
         }
@@ -324,10 +327,10 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             try
             {
                 IsLoading = true;
-                
+
                 var (items, totalCount, totalPage) = await _workReportQualityService.GetWorkReportQualityAsync(
                     CurrentPageIndex, PageSize, OrderNameFilter, StatusFilter);
-                
+
                 WorkReportQualityItems = new ObservableCollection<WorkReportQualityItem>(items);
                 TotalCount = totalCount;
                 TotalPage = totalPage;
@@ -343,12 +346,27 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule
             }
         }
 
+        /// <summary>
+        /// 静态刷新事件 - 用于外部触发数据刷新
+        /// </summary>
+        public static event Action? RefreshDataRequested;
+
+        /// <summary>
+        /// 静态方法：触发数据刷新
+        /// </summary>
+        public static void TriggerRefreshData()
+        {
+            RefreshDataRequested?.Invoke();
+        }
+
         #endregion
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                // 取消订阅静态刷新事件
+                RefreshDataRequested -= async () => await LoadWorkReportQualityDataAsync();
                 _workReportQualityService?.Dispose();
             }
             base.Dispose(disposing);

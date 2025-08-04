@@ -30,23 +30,28 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         private string _remark = "";
         private ObservableCollection<MaterialSelectionItem> _materialItems;
         private MaterialSelectionItem? _selectedMaterialItem;
-        
+
         // 工艺路线相关属性
         private string _processRouteId = "";
         private string _processRouteName = "";
         private string _processRouteNumber = "";
-        
+
         // 工序相关属性
         private ObservableCollection<ProcessStepModel> _processStepList;
         private readonly ProcessStepService _processStepService;
-        
+
         // 工序物料相关属性
         private ObservableCollection<ProcessStepMaterialModel> _processStepMaterialList;
         private ProcessStepModel? _selectedProcessStep;
         private string _currentProcessStepName = "请选择工序";
-        
+
         // 服务
         private readonly Services.Bom.BomService _bomService;
+
+        /// <summary>
+        /// 页面导航事件 - 用于通知主窗口切换页面并刷新数据
+        /// </summary>
+        public static event Action<string, bool>? RequestNavigateToPageWithRefresh;
 
         /// <summary>
         /// 构造函数
@@ -57,7 +62,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             _materialItems = new ObservableCollection<MaterialSelectionItem>();
             _processStepList = new ObservableCollection<ProcessStepModel>();
             _processStepMaterialList = new ObservableCollection<ProcessStepMaterialModel>();
-            
+
             // 初始化服务
             _processStepService = new ProcessStepService();
             _bomService = new Services.Bom.BomService();
@@ -67,18 +72,18 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             AddMaterialCommand = CreateCommand(ExecuteAddMaterial);
             RemoveMaterialCommand = CreateCommand(ExecuteRemoveMaterial, CanExecuteRemoveMaterial);
             RemoveSingleMaterialCommand = CreateCommand<MaterialSelectionItem>(ExecuteRemoveSingleMaterial);
-            
+
             // 工艺路线相关命令
             SelectProcessRouteCommand = CreateCommand(ExecuteSelectProcessRoute);
             ClearProcessRouteCommand = CreateCommand(ExecuteClearProcessRoute);
-            
+
             // 工序相关命令
             SelectProcessStepCommand = CreateCommand<ProcessStepModel>(ExecuteSelectProcessStep);
-            
+
             // 保存相关命令
             SaveBomCommand = CreateCommand(ExecuteSaveBom, CanExecuteSaveBom);
             CancelCommand = CreateCommand(ExecuteCancel);
-            
+
             // 生成系统编号（示例）
             SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
         }
@@ -319,7 +324,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         private void ExecuteSelectProduct()
         {
             try
-            {                
+            {
                 // 创建产品选择窗口
                 var productSelectWindow = new Window
                 {
@@ -341,7 +346,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                 {
                     // 从对话框获取选中的产品信息
                     var selectedProduct = productSelectDialog.SelectedProduct;
-                    
+
                     if (selectedProduct != null)
                     {
                         // 自动填充产品相关信息
@@ -350,12 +355,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                         ProductNumber = selectedProduct.MaterialNumber;
                         Specification = selectedProduct.SpecificationModel;
                         Unit = selectedProduct.Unit;
-                        
+
                         // 添加这行来设置产品ID
                         SelectedProductId = selectedProduct.Id; // 需要添加这行
                     }
                 }
-                
+
             }
             catch (Exception ex)
             {
@@ -376,7 +381,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                 if (result == true)
                 {
                     var selectedBomItems = dialog.SelectedBomItems;
-                    
+
                     if (selectedBomItems != null && selectedBomItems.Count > 0)
                     {
                         foreach (var bomItem in selectedBomItems)
@@ -408,14 +413,14 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                             }
                         }
 
-                        MessageBox.Show($"成功添加 {selectedBomItems.Count} 个物料！", "提示", 
+                        MessageBox.Show($"成功添加 {selectedBomItems.Count} 个物料！", "提示",
                             MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"添加物料时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"添加物料时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -428,15 +433,15 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             try
             {
                 var selectedItems = MaterialItems.Where(x => x.IsSelected).ToList();
-                
+
                 if (selectedItems.Count == 0)
                 {
-                    MessageBox.Show("请先选择要移除的物料！", "提示", 
+                    MessageBox.Show("请先选择要移除的物料！", "提示",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                var result = MessageBox.Show($"确定要移除选中的 {selectedItems.Count} 个物料吗？", "确认移除", 
+                var result = MessageBox.Show($"确定要移除选中的 {selectedItems.Count} 个物料吗？", "确认移除",
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result == MessageBoxResult.Yes)
@@ -446,13 +451,13 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                         MaterialItems.Remove(item);
                     }
 
-                    MessageBox.Show($"成功移除 {selectedItems.Count} 个物料！", "提示", 
+                    MessageBox.Show($"成功移除 {selectedItems.Count} 个物料！", "提示",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -474,19 +479,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 
             try
             {
-                var result = MessageBox.Show($"确定要移除物料 \"{item.MaterialName}\" 吗？", "确认移除", 
+                var result = MessageBox.Show($"确定要移除物料 \"{item.MaterialName}\" 吗？", "确认移除",
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result == MessageBoxResult.Yes)
                 {
                     MaterialItems.Remove(item);
-                    MessageBox.Show("物料移除成功！", "提示", 
+                    MessageBox.Show("物料移除成功！", "提示",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"移除物料时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -528,24 +533,24 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                 if (result == true)
                 {
                     var selectedProcessRoute = dialog.SelectedProcessRoute;
-                    
+
                     if (selectedProcessRoute != null)
                     {
                         ProcessRouteId = selectedProcessRoute.Id;
                         ProcessRouteName = selectedProcessRoute.ProcessRouteName;
                         ProcessRouteNumber = selectedProcessRoute.ProcessRouteNumber;
-                        
+
                         // 选择工艺路线后，自动加载工序
                         await LoadProcessStepsAsync(selectedProcessRoute.Id);
-                        
-                        MessageBox.Show($"已选择工艺路线：{selectedProcessRoute.ProcessRouteName}", "提示", 
+
+                        MessageBox.Show($"已选择工艺路线：{selectedProcessRoute.ProcessRouteName}", "提示",
                             MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"选择工艺路线时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"选择工艺路线时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -557,7 +562,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         {
             try
             {
-                var result = MessageBox.Show("确定要清除当前选择的工艺路线吗？", "确认清除", 
+                var result = MessageBox.Show("确定要清除当前选择的工艺路线吗？", "确认清除",
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result == MessageBoxResult.Yes)
@@ -565,19 +570,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                     ProcessRouteId = "";
                     ProcessRouteName = "";
                     ProcessRouteNumber = "";
-                    
+
                     // 清除工序列表和物料列表
                     ProcessStepList.Clear();
                     ProcessStepMaterialList.Clear();
                     CurrentProcessStepName = "请选择工序";
-                    
-                    MessageBox.Show("工艺路线已清除！", "提示", 
+
+                    MessageBox.Show("工艺路线已清除！", "提示",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"清除工艺路线时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"清除工艺路线时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -680,7 +685,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
                 // 设置当前选中的工序
                 processStep.IsSelected = true;
                 SelectedProcessStep = processStep;
-                
+
                 // 显示加载状态
                 CurrentProcessStepName = $"工序：{processStep.ProcessStepName} (正在从数据库加载最新数据...)";
 
@@ -695,7 +700,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             {
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 选择工序时发生错误: {ex.Message}");
                 CurrentProcessStepName = $"工序：{processStep.ProcessStepName} (加载失败)";
-                MessageBox.Show($"选择工序时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"选择工序时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -804,7 +809,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             try
             {
                 // 显示保存确认对话框
-                var result = MessageBox.Show("确定要保存当前BOM吗？", "确认保存", 
+                var result = MessageBox.Show("确定要保存当前BOM吗？", "确认保存",
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result != MessageBoxResult.Yes)
@@ -822,21 +827,24 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 
                 if (response.IsSuc)
                 {
-                    MessageBox.Show("BOM保存成功！", "提示", 
+                    MessageBox.Show("BOM保存成功！", "提示",
                         MessageBoxButton.OK, MessageBoxImage.Information);
-                    
-                    // 保存成功后可以选择清空表单或关闭页面
+
+                    // 保存成功后清空表单
                     ClearForm();
+
+                    // 触发导航事件，回到BOM管理列表页面并刷新数据
+                    RequestNavigateToPageWithRefresh?.Invoke("Bom管理", true);
                 }
                 else
                 {
-                    MessageBox.Show($"BOM保存失败：{response.Msg}", "错误", 
+                    MessageBox.Show($"BOM保存失败：{response.Msg}", "错误",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"保存BOM时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"保存BOM时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -846,7 +854,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         /// </summary>
         private bool CanExecuteSaveBom()
         {
-            return !string.IsNullOrWhiteSpace(BomNumber) && 
+            return !string.IsNullOrWhiteSpace(BomNumber) &&
                    !string.IsNullOrWhiteSpace(ProductName);
         }
 
@@ -857,17 +865,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         {
             try
             {
-                var result = MessageBox.Show("确定要取消当前操作吗？未保存的数据将丢失。", "确认取消", 
+                var result = MessageBox.Show("确定要取消当前操作吗？未保存的数据将丢失。", "确认取消",
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result == MessageBoxResult.Yes)
                 {
                     ClearForm();
+
+                    // 触发导航事件，回到BOM管理列表页面
+                    RequestNavigateToPageWithRefresh?.Invoke("Bom管理", false);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"取消操作时发生错误: {ex.Message}", "错误", 
+                MessageBox.Show($"取消操作时发生错误: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -891,7 +902,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             if (errors.Count > 0)
             {
                 var errorMessage = "请完善以下必填信息：\n" + string.Join("\n", errors);
-                MessageBox.Show(errorMessage, "验证失败", 
+                MessageBox.Show(errorMessage, "验证失败",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
@@ -952,19 +963,19 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
             Unit = "";
             DailyOutput = "";
             Remark = "";
-            
+
             ProcessRouteId = "";
             ProcessRouteName = "";
             ProcessRouteNumber = "";
-            
+
             MaterialItems.Clear();
             ProcessStepList.Clear();
             ProcessStepMaterialList.Clear();
             CurrentProcessStepName = "请选择工序";
-            
+
             // 重新生成系统编号
             SystemNumber = $"SYS{DateTime.Now:yyyyMMddHHmmss}";
-            
+
             // 刷新命令状态
             (SaveBomCommand as RelayCommand)?.RaiseCanExecuteChanged();
         }
@@ -975,7 +986,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
         protected override void OnPropertyChanged(string propertyName)
         {
             base.OnPropertyChanged(propertyName);
-            
+
             if (propertyName == nameof(BomNumber) || propertyName == nameof(ProductName))
             {
                 (SaveBomCommand as RelayCommand)?.RaiseCanExecuteChanged();
@@ -1001,5 +1012,4 @@ namespace WPF_MVVM_Test.MVVM_ViewModel.Bom
 
 
 }
- 
-        
+

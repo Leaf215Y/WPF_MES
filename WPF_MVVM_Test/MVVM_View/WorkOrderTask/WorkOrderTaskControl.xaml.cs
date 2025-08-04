@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using WPF_MVVM_Test.MVVM_ViewModel.WorkOrderTask;
 
 namespace WPF_MVVM_Test.MVVM_View.WorkOrderTask
 {
@@ -10,6 +11,14 @@ namespace WPF_MVVM_Test.MVVM_View.WorkOrderTask
         public WorkOrderTaskControl()
         {
             InitializeComponent();
+
+            // 设置DataContext为WorkOrderTaskViewModel
+            var viewModel = new WorkOrderTaskViewModel();
+            this.DataContext = viewModel;
+
+            // 调试：检查ViewModel是否正确创建
+            System.Diagnostics.Debug.WriteLine($"WorkOrderTaskControl创建完成，ViewModel: {viewModel != null}");
+            System.Diagnostics.Debug.WriteLine($"FilteredTasks数量: {viewModel.FilteredTasks?.Count ?? -1}");
         }
     }
 }

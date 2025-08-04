@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Bom;
 
@@ -14,7 +15,7 @@ namespace WPF_MVVM_Test.Services.Bom
     public class ProductService : IDisposable
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922"; // 根据你的API地址调整
+        private readonly string _baseUrl = "http://8.140.242.140:8888"; // 根据你的API地址调整
 
         public ProductService()
         {
@@ -45,12 +46,14 @@ namespace WPF_MVVM_Test.Services.Bom
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonContent = await response.Content.ReadAsStringAsync();
-                    
+
                     // 配置JSON序列化选项
                     var options = new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true,
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
                     };
 
                     var result = JsonSerializer.Deserialize<ProductApiResponses>(jsonContent, options);

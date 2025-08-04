@@ -11,7 +11,7 @@ namespace WPF_MVVM_Test.Services.Plan
     {
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
-        private const string BASE_URL = "http://localhost:64922/api/Bom/paged";
+        private const string BASE_URL = "http://8.140.242.140:8888/api/Bom/paged";
 
         public BomService()
         {

@@ -37,10 +37,10 @@ namespace WPF_MVVM_Test.MVVM_Model
         public string Unit { get; set; }
         public decimal OrderPlanQuantity { get; set; }
         public long OrderActualQuantity { get; set; }
-        public DateTime OrderPlanStartTime { get; set; }
-        public DateTime OrderPlanEndTime { get; set; }
-        public DateTime OrderActualStartTime { get; set; }
-        public DateTime OrderActualEndTime { get; set; }
+        public DateTime? OrderPlanStartTime { get; set; }
+        public DateTime? OrderPlanEndTime { get; set; }
+        public DateTime? OrderActualStartTime { get; set; }
+        public DateTime? OrderActualEndTime { get; set; }
         public string OrderStatus { get; set; }
 
         public event PropertyChangedEventHandler PropertyChanged;

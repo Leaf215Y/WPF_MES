@@ -106,7 +106,7 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
 
             // 初始化数据导出ViewModel
             ExportViewModel = new ExportViewModel();
-            
+
             // 初始化报工质检详情ViewModel
             WorkReportQualityDetailViewModel = new WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityDetailViewModel();
 
@@ -134,11 +134,11 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             ShowMesAiChatCommand = CreateCommand(() => CurrentPage = "MES智能助手");
             ShowDataExportCommand = CreateCommand(() => CurrentPage = "数据导出");
             ShowProcessRouteCommand = CreateCommand(() => CurrentPage = "工艺路线管理");
-            
+
             // 新增：报工质检命令初始化
             ShowWorkReportQualityCommand = CreateCommand(() => CurrentPage = "报工质检");
             ShowInspectionRecordsCommand = CreateCommand(() => CurrentPage = "质检记录");
-            
+
             ShowSettingsCommand = CreateCommand(() => CurrentPage = "设置");
             LogoutCommand = CreateCommand(ExecuteLogout);
 
@@ -151,8 +151,20 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
             // 订阅BOM管理页面的导航事件
             BomManagementViewModel.RequestNavigateToPage += (pageName) => CurrentPage = pageName;
 
+            // 订阅BOM新增页面的导航事件
+            WPF_MVVM_Test.MVVM_ViewModel.Bom.BomAddViewModel.RequestNavigateToPageWithRefresh += (pageName, needRefresh) =>
+            {
+                CurrentPage = pageName;
+                // 如果需要刷新数据且是回到BOM管理页面，则触发静态刷新事件
+                if (needRefresh && pageName == "Bom管理")
+                {
+                    // 通过调用静态方法来触发刷新
+                    WPF_MVVM_Test.MVVM_ViewModel.Bom.BomManagementViewModel.TriggerRefreshData();
+                }
+            };
+
             // 订阅报工质检页面的导航事件
-            WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityViewModel.RequestNavigateToPage += (pageName, item) => 
+            WPF_MVVM_Test.MVVM_ViewModel.LMZWorkSchedule.WorkReportQualityViewModel.RequestNavigateToPage += (pageName, item) =>
             {
                 CurrentPage = pageName;
                 // 如果是导航到详情页面，需要设置详情数据
@@ -354,12 +366,12 @@ namespace WPF_MVVM_Test.MVVM_ViewModel
                 OnPropertyChanged(nameof(IsMesAiChatPageVisible));
                 OnPropertyChanged(nameof(IsDataExportPageVisible));
                 OnPropertyChanged(nameof(IsProcessRoutePageVisible));
-                
+
                 // 新增：报工质检页面可见性通知
                 OnPropertyChanged(nameof(IsWorkReportQualityPageVisible));
                 OnPropertyChanged(nameof(IsWorkReportQualityDetailPageVisible));
                 OnPropertyChanged(nameof(IsInspectionRecordsPageVisible));
-                
+
                 OnPropertyChanged(nameof(IsSettingsPageVisible));
             }
         }

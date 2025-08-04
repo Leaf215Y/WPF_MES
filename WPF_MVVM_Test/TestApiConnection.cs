@@ -18,7 +18,7 @@ namespace WPF_MVVM_Test
             try
             {
                 using var client = new HttpClient();
-                client.BaseAddress = new Uri("http://localhost:64922/");
+                client.BaseAddress = new Uri("http://8.140.242.140:8888/");
                 client.Timeout = TimeSpan.FromSeconds(10);
 
                 Console.WriteLine("正在测试基础连接...");

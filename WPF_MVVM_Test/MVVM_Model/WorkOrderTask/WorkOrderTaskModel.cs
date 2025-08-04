@@ -12,27 +12,27 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
     {
         #region 私有字段
 
-        private string _id;
-        private int _index;
+        private string? _id;
+        private int? _index;
         private bool _isSelected;
-        private string _taskNumber;
-        private string _taskName;
-        private string _stationName;
+        private string? _taskNumber;
+        private string? _taskName;
+        private string? _stationName;
         private DateTime? _planStartTime;
         private DateTime? _actualStartTime;
-        private string _planDuration;
+        private string? _planDuration;
         private DateTime? _actualEndTime;
-        private string _actualDuration;
-        private string _status;
-        private string _remarks;
+        private string? _actualDuration;
+        private string? _status;
+        private string? _remarks;
 
         // 新增字段
-        private int _sequenceNumber;
-        private string _processCode;
-        private string _processName;
+        private int? _sequenceNumber;
+        private string? _processCode;
+        private string? _processName;
         private DateTime? _planEndTime;
-        private int _planQuantity;
-        private int _actualQuantity;
+        private int? _planQuantity;
+        private int? _actualQuantity;
 
         #endregion
 
@@ -41,7 +41,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 主键ID
         /// </summary>
-        public string Id
+        public string? Id
         {
             get => _id;
             set => SetProperty(ref _id, value);
@@ -50,7 +50,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 序号
         /// </summary>
-        public int Index
+        public int? Index
         {
             get => _index;
             set => SetProperty(ref _index, value);
@@ -68,7 +68,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 任务编号 - 如RWBH0215
         /// </summary>
-        public string TaskNumber
+        public string? TaskNumber
         {
             get => _taskNumber;
             set => SetProperty(ref _taskNumber, value);
@@ -77,7 +77,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 任务名称 - 如生产工件任务2
         /// </summary>
-        public string TaskName
+        public string? TaskName
         {
             get => _taskName;
             set => SetProperty(ref _taskName, value);
@@ -86,7 +86,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 站点名称 - 如站点一
         /// </summary>
-        public string StationName
+        public string? StationName
         {
             get => _stationName;
             set => SetProperty(ref _stationName, value);
@@ -113,7 +113,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 计划生产时长 - 如1小时
         /// </summary>
-        public string PlanDuration
+        public string? PlanDuration
         {
             get => _planDuration;
             set => SetProperty(ref _planDuration, value);
@@ -131,7 +131,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 实际生产时长 - 如1小时30分钟
         /// </summary>
-        public string ActualDuration
+        public string? ActualDuration
         {
             get => _actualDuration;
             set => SetProperty(ref _actualDuration, value);
@@ -140,7 +140,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 状态
         /// </summary>
-        public string Status
+        public string? Status
         {
             get => _status;
             set
@@ -158,7 +158,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 备注
         /// </summary>
-        public string Remarks
+        public string? Remarks
         {
             get => _remarks;
             set => SetProperty(ref _remarks, value);
@@ -167,7 +167,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 序号
         /// </summary>
-        public int SequenceNumber
+        public int? SequenceNumber
         {
             get => _sequenceNumber;
             set => SetProperty(ref _sequenceNumber, value);
@@ -176,7 +176,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 工艺编号
         /// </summary>
-        public string ProcessCode
+        public string? ProcessCode
         {
             get => _processCode;
             set => SetProperty(ref _processCode, value);
@@ -185,7 +185,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 工艺名称
         /// </summary>
-        public string ProcessName
+        public string? ProcessName
         {
             get => _processName;
             set => SetProperty(ref _processName, value);
@@ -203,7 +203,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 计划数量
         /// </summary>
-        public int PlanQuantity
+        public int? PlanQuantity
         {
             get => _planQuantity;
             set => SetProperty(ref _planQuantity, value);
@@ -212,7 +212,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// <summary>
         /// 实际数量
         /// </summary>
-        public int ActualQuantity
+        public int? ActualQuantity
         {
             get => _actualQuantity;
             set => SetProperty(ref _actualQuantity, value);

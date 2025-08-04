@@ -12,97 +12,97 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 主键ID
         /// </summary>
         [JsonPropertyName("id")]
-        public string Id { get; set; }
+        public string? Id { get; set; }
 
         /// <summary>
         /// 序号
         /// </summary>
         [JsonPropertyName("sequenceNumber")]
-        public int SequenceNumber { get; set; }
+        public int? SequenceNumber { get; set; }
 
         /// <summary>
         /// 任务编号
         /// </summary>
         [JsonPropertyName("taskNumber")]
-        public string TaskNumber { get; set; }
+        public string? TaskNumber { get; set; }
 
         /// <summary>
         /// 任务名称
         /// </summary>
         [JsonPropertyName("taskName")]
-        public string TaskName { get; set; }
+        public string? TaskName { get; set; }
 
         /// <summary>
         /// 关联的生产工单ID
         /// </summary>
         [JsonPropertyName("productionOrderId")]
-        public string ProductionOrderId { get; set; }
+        public string? ProductionOrderId { get; set; }
 
         /// <summary>
         /// 生产工单编号
         /// </summary>
         [JsonPropertyName("productionOrderNumber")]
-        public string ProductionOrderNumber { get; set; }
+        public string? ProductionOrderNumber { get; set; }
 
         /// <summary>
         /// 站点名称
         /// </summary>
         [JsonPropertyName("stationName")]
-        public string StationName { get; set; }
+        public string? StationName { get; set; }
 
         /// <summary>
         /// 工艺编号
         /// </summary>
         [JsonPropertyName("processCode")]
-        public string ProcessCode { get; set; }
+        public string? ProcessCode { get; set; }
 
         /// <summary>
         /// 工艺名称
         /// </summary>
         [JsonPropertyName("processName")]
-        public string ProcessName { get; set; }
+        public string? ProcessName { get; set; }
 
         /// <summary>
         /// 工艺流程
         /// </summary>
         [JsonPropertyName("processFlow")]
-        public string ProcessFlow { get; set; }
+        public string? ProcessFlow { get; set; }
 
         /// <summary>
         /// 工艺类型
         /// </summary>
         [JsonPropertyName("processType")]
-        public string ProcessType { get; set; }
+        public string? ProcessType { get; set; }
 
         /// <summary>
         /// 任务颜色
         /// </summary>
         [JsonPropertyName("taskColor")]
-        public string TaskColor { get; set; }
+        public string? TaskColor { get; set; }
 
         /// <summary>
         /// 计划数量
         /// </summary>
         [JsonPropertyName("planQuantity")]
-        public decimal PlanQuantity { get; set; }
+        public decimal? PlanQuantity { get; set; }
 
         /// <summary>
         /// 实际生产数量
         /// </summary>
         [JsonPropertyName("actualQuantity")]
-        public decimal ActualQuantity { get; set; }
+        public decimal? ActualQuantity { get; set; }
 
         /// <summary>
         /// 计划开工时间
         /// </summary>
         [JsonPropertyName("planStartTime")]
-        public string PlanStartTime { get; set; }
+        public string? PlanStartTime { get; set; }
 
         /// <summary>
         /// 计划完工时间
         /// </summary>
         [JsonPropertyName("planEndTime")]
-        public string PlanEndTime { get; set; }
+        public string? PlanEndTime { get; set; }
 
         /// <summary>
         /// 实际开工时间
@@ -120,7 +120,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 计划用时（小时）
         /// </summary>
         [JsonPropertyName("planDuration")]
-        public decimal PlanDuration { get; set; }
+        public decimal? PlanDuration { get; set; }
 
         /// <summary>
         /// 实际用时（小时）
@@ -132,7 +132,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 任务状态
         /// </summary>
         [JsonPropertyName("status")]
-        public string Status { get; set; }
+        public string? Status { get; set; }
 
         /// <summary>
         /// 工艺路线ID
@@ -150,7 +150,7 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 优先级
         /// </summary>
         [JsonPropertyName("priority")]
-        public int Priority { get; set; }
+        public int? Priority { get; set; }
 
         /// <summary>
         /// 备注
@@ -162,13 +162,13 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 创建时间
         /// </summary>
         [JsonPropertyName("createTime")]
-        public string CreateTime { get; set; }
+        public string? CreateTime { get; set; }
 
         /// <summary>
         /// 更新时间
         /// </summary>
         [JsonPropertyName("updateTime")]
-        public string UpdateTime { get; set; }
+        public string? UpdateTime { get; set; }
     }
 
     /// <summary>
@@ -180,102 +180,114 @@ namespace WPF_MVVM_Test.MVVM_Model.WorkOrderTask
         /// 工单任务ID
         /// </summary>
         [JsonPropertyName("workOrderTaskId")]
-        public string WorkOrderTaskId { get; set; }
+        public string WorkOrderTaskId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 检验代码
+        /// </summary>
+        [JsonPropertyName("inspectionCode")]
+        public string InspectionCode { get; set; } = string.Empty;
 
         /// <summary>
         /// 检验项名称
         /// </summary>
         [JsonPropertyName("inspectionName")]
-        public string InspectionName { get; set; }
+        public string InspectionName { get; set; } = string.Empty;
 
         /// <summary>
         /// 检验类型
         /// </summary>
         [JsonPropertyName("inspectionType")]
-        public string InspectionType { get; set; }
+        public string InspectionType { get; set; } = string.Empty;
 
         /// <summary>
         /// 产品ID
         /// </summary>
         [JsonPropertyName("productId")]
-        public string ProductId { get; set; }
+        public string ProductId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         /// <summary>
         /// 工艺步骤ID
         /// </summary>
         [JsonPropertyName("processStepId")]
-        public string ProcessStepId { get; set; }
+        public string ProcessStepId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         /// <summary>
         /// 站点ID
         /// </summary>
         [JsonPropertyName("stationId")]
-        public string StationId { get; set; }
+        public string StationId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         /// <summary>
-        /// 报告ID
+        /// 班组ID
         /// </summary>
-        [JsonPropertyName("reportId")]
-        public string ReportId { get; set; }
+        [JsonPropertyName("teamId")]
+        public string TeamId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+
+        /// <summary>
+        /// 报告人ID
+        /// </summary>
+        [JsonPropertyName("reporterId")]
+        public string ReporterId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         /// <summary>
         /// 检验员ID
         /// </summary>
         [JsonPropertyName("inspectorId")]
-        public string InspectorId { get; set; }
+        public string InspectorId { get; set; } = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         /// <summary>
         /// 报告数量
         /// </summary>
-        [JsonPropertyName("reportQuantity")]
-        public int ReportQuantity { get; set; }
+        [JsonPropertyName("reportedQuantity")]
+        public int ReportedQuantity { get; set; } = 1;
 
         /// <summary>
         /// 报告时间
         /// </summary>
         [JsonPropertyName("reportTime")]
-        public string ReportTime { get; set; }
+        public string ReportTime { get; set; } = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
 
         /// <summary>
         /// 检验时间
         /// </summary>
         [JsonPropertyName("inspectionTime")]
-        public string InspectionTime { get; set; }
+        public string InspectionTime { get; set; } = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
 
         /// <summary>
         /// 检验部门
         /// </summary>
         [JsonPropertyName("inspectionDepartment")]
-        public string InspectionDepartment { get; set; }
+        public string InspectionDepartment { get; set; } = string.Empty;
 
         /// <summary>
         /// 测试数量
         /// </summary>
-        [JsonPropertyName("testQuantity")]
-        public int TestQuantity { get; set; }
+        [JsonPropertyName("testedQuantity")]
+        public int TestedQuantity { get; set; } = 0;
 
         /// <summary>
         /// 合格数量
         /// </summary>
         [JsonPropertyName("qualifiedQuantity")]
-        public int QualifiedQuantity { get; set; }
+        public int QualifiedQuantity { get; set; } = 0;
 
         /// <summary>
         /// 不合格数量
         /// </summary>
         [JsonPropertyName("unqualifiedQuantity")]
-        public int UnqualifiedQuantity { get; set; }
+        public int UnqualifiedQuantity { get; set; } = 0;
 
         /// <summary>
         /// 总体结果
         /// </summary>
         [JsonPropertyName("overallResult")]
-        public string OverallResult { get; set; }
+        public string OverallResult { get; set; } = string.Empty;
 
         /// <summary>
         /// 备注
         /// </summary>
         [JsonPropertyName("remark")]
-        public string Remark { get; set; }
+        public string Remark { get; set; } = string.Empty;
     }
 }

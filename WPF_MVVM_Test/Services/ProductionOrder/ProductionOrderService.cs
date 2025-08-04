@@ -31,7 +31,7 @@ namespace WPF_MVVM_Test.Services.ProductionOrder
         {
             try
             {
-                var url = $"http://localhost:64922/api/ProductionOrder/GetProductionOrderMaterialList/material-list/{productionOrderId}";
+                var url = $"http://8.140.242.140:8888/api/ProductionOrder/GetProductionOrderMaterialList/material-list/{productionOrderId}";
                 
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 请求物料清单URL: {url}");
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 生产工单ID: {productionOrderId}");
@@ -101,7 +101,7 @@ namespace WPF_MVVM_Test.Services.ProductionOrder
         {
             try
             {
-                var url = $"http://localhost:64922/api/ProductionOrder/GetProductionOrderRouting/routing/{productionOrderId}?includeDeleted={includeDeleted}";
+                var url = $"http://8.140.242.140:8888/api/ProductionOrder/GetProductionOrderRouting/routing/{productionOrderId}?includeDeleted={includeDeleted}";
                 
                 System.Diagnostics.Debug.WriteLine($"请求工艺路线URL: {url}");
                 
@@ -146,7 +146,7 @@ namespace WPF_MVVM_Test.Services.ProductionOrder
         {
             try
             {
-                var url = "http://localhost:64922/api/ProductionOrder/UpdateProductionOrderStatus";
+                var url = "http://8.140.242.140:8888/api/ProductionOrder/UpdateProductionOrderStatus";
                 
                 System.Diagnostics.Debug.WriteLine($"更新生产工单状态URL: {url}");
                 System.Diagnostics.Debug.WriteLine($"更新状态请求: Id={request.Id}, Status={request.Status}, UpdatedBy={request.UpdatedBy}");

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Common;
 using WPF_MVVM_Test.MVVM_Model.WorkOrderTask;
@@ -21,13 +22,15 @@ namespace WPF_MVVM_Test.Services
         public WorkOrderTaskApiService()
         {
             _httpClient = new HttpClient();
-            _httpClient.BaseAddress = new Uri("http://localhost:64922/");
+            _httpClient.BaseAddress = new Uri("http://8.140.242.140:8888/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             _httpClient.Timeout = TimeSpan.FromSeconds(30);
 
             _jsonOptions = new JsonSerializerOptions
             {
-                PropertyNameCaseInsensitive = true
+                PropertyNameCaseInsensitive = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
             };
         }
 
@@ -42,12 +45,19 @@ namespace WPF_MVVM_Test.Services
             try
             {
                 var url = $"{API_PATH}/debug/simple-page?pageIndex={pageIndex}&pageSize={pageSize}";
+                System.Diagnostics.Debug.WriteLine($"API请求URL: {_httpClient.BaseAddress}{url}");
+
                 var response = await _httpClient.GetAsync(url);
+                System.Diagnostics.Debug.WriteLine($"API响应状态: {response.StatusCode}");
 
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"API响应内容长度: {jsonContent?.Length ?? 0}");
+                    System.Diagnostics.Debug.WriteLine($"API响应内容前500字符: {jsonContent?.Substring(0, Math.Min(500, jsonContent?.Length ?? 0))}");
+
                     var apiResponse = JsonSerializer.Deserialize<ApiResponse<PagedData<WorkOrderTaskApiModel>>>(jsonContent, _jsonOptions);
+                    System.Diagnostics.Debug.WriteLine($"反序列化结果 - IsSuc: {apiResponse?.IsSuc}, Data项数: {apiResponse?.Data?.Data?.Count ?? 0}");
                     return apiResponse;
                 }
                 else
@@ -83,7 +93,9 @@ namespace WPF_MVVM_Test.Services
             try
             {
                 var url = $"{API_PATH}/batch-work-report";
-                var jsonContent = JsonSerializer.Serialize(request, _jsonOptions);
+                // 单个报工也使用批量接口，传入单个元素的数组
+                var requestList = new List<WorkReportRequest> { request };
+                var jsonContent = JsonSerializer.Serialize(requestList, _jsonOptions);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
                 var response = await _httpClient.PostAsync(url, content);
@@ -92,7 +104,7 @@ namespace WPF_MVVM_Test.Services
                 {
                     var responseContent = await response.Content.ReadAsStringAsync();
                     var apiResponse = JsonSerializer.Deserialize<ApiResponse<object>>(responseContent, _jsonOptions);
-                    return apiResponse;
+                    return apiResponse ?? new ApiResponse<object> { IsSuc = false, Msg = "响应解析失败" };
                 }
                 else
                 {
@@ -171,34 +183,65 @@ namespace WPF_MVVM_Test.Services
         {
             return new WorkOrderTaskModel
             {
-                Id = apiModel.Id,
+                Id = apiModel?.Id,
                 Index = index,
-                SequenceNumber = apiModel.SequenceNumber,
-                TaskNumber = apiModel.TaskNumber,
-                TaskName = apiModel.TaskName,
-                StationName = apiModel.StationName,
-                ProcessCode = apiModel.ProcessCode,
-                ProcessName = apiModel.ProcessName,
-                PlanStartTime = DateTime.TryParse(apiModel.PlanStartTime, out var planStart) ? planStart : DateTime.Now,
-                PlanEndTime = DateTime.TryParse(apiModel.PlanEndTime, out var planEnd) ? planEnd : DateTime.Now.AddHours(1),
-                ActualStartTime = DateTime.TryParse(apiModel.ActualStartTime, out var actualStart) ? actualStart : (DateTime?)null,
-                ActualEndTime = DateTime.TryParse(apiModel.ActualEndTime, out var actualEnd) ? actualEnd : (DateTime?)null,
-                PlanQuantity = (int)apiModel.PlanQuantity,
-                ActualQuantity = (int)apiModel.ActualQuantity,
-                Status = apiModel.Status ?? "未开工",
-                Remarks = apiModel.Remarks,
-                PlanDuration = FormatDuration(apiModel.PlanDuration),
-                ActualDuration = FormatDuration(apiModel.ActualDuration)
+                SequenceNumber = apiModel?.SequenceNumber,
+                TaskNumber = apiModel?.TaskNumber,
+                TaskName = apiModel?.TaskName,
+                StationName = apiModel?.StationName,
+                ProcessCode = apiModel?.ProcessCode,
+                ProcessName = apiModel?.ProcessName,
+                PlanStartTime = DateTime.TryParse(apiModel?.PlanStartTime, out var planStart) ? planStart : (DateTime?)null,
+                PlanEndTime = DateTime.TryParse(apiModel?.PlanEndTime, out var planEnd) ? planEnd : (DateTime?)null,
+                ActualStartTime = DateTime.TryParse(apiModel?.ActualStartTime, out var actualStart) ? actualStart : (DateTime?)null,
+                ActualEndTime = DateTime.TryParse(apiModel?.ActualEndTime, out var actualEnd) ? actualEnd : (DateTime?)null,
+                PlanQuantity = ConvertDecimalToInt(apiModel?.PlanQuantity),
+                ActualQuantity = ConvertDecimalToInt(apiModel?.ActualQuantity),
+                Status = apiModel?.Status ?? "未开工",
+                Remarks = apiModel?.Remarks,
+                PlanDuration = FormatDuration(apiModel?.PlanDuration),
+                ActualDuration = FormatDuration(apiModel?.ActualDuration)
             };
+        }
+
+        /// <summary>
+        /// 安全地将decimal转换为int，避免溢出异常
+        /// </summary>
+        private int? ConvertDecimalToInt(decimal? value)
+        {
+            if (!value.HasValue)
+                return null;
+
+            try
+            {
+                // 检查是否在int范围内
+                if (value.Value > int.MaxValue)
+                {
+                    System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 数量值 {value.Value} 超出int最大值，使用最大值 {int.MaxValue}");
+                    return int.MaxValue;
+                }
+                if (value.Value < int.MinValue)
+                {
+                    System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 数量值 {value.Value} 超出int最小值，使用最小值 {int.MinValue}");
+                    return int.MinValue;
+                }
+
+                return (int)value.Value;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"WorkOrderTaskService: 转换数量值失败 {value.Value}: {ex.Message}，返回null");
+                return null;
+            }
         }
 
         /// <summary>
         /// 格式化时长显示
         /// </summary>
-        private string FormatDuration(decimal? duration)
+        private string? FormatDuration(decimal? duration)
         {
             if (!duration.HasValue)
-                return "未设置";
+                return null;
 
             var hours = (int)duration.Value;
             var minutes = (int)((duration.Value - hours) * 60);

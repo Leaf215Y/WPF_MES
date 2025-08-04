@@ -15,6 +15,9 @@
                 <!-- 状态可见性转换器 -->
                 <local:StatusToVisibilityConverter x:Key="StatusToVisibilityConverter"/>
 
+                <!-- 多状态可见性转换器 -->
+                <local:MultiStatusToVisibilityConverter x:Key="MultiStatusToVisibilityConverter"/>
+
                 <!-- 状态颜色转换器 -->
                 <Style x:Key="StatusTextStyle"
                        TargetType="TextBlock">
@@ -400,6 +403,13 @@
                                                 Background="#6C757D"
                                                 Foreground="White"
                                                 Width="80"
+                                                Height="32"
+                                                Margin="0,0,10,0"/>
+                                        <Button Content="刷新"
+                                                Command="{Binding RefreshCommand}"
+                                                Background="#52C41A"
+                                                Foreground="White"
+                                                Width="80"
                                                 Height="32"/>
                                 </StackPanel>
                         </Grid>
@@ -427,6 +437,15 @@
                                         Height="32"
                                         Margin="0,0,10,0"
                                         IsEnabled="{Binding HasSelectedTasks}"/>
+
+                                <Button Content="批量报工"
+                                        Command="{Binding BatchReportCommand}"
+                                        Background="#52C41A"
+                                        Foreground="White"
+                                        Width="100"
+                                        Height="32"
+                                        Margin="0,0,10,0"
+                                        IsEnabled="{Binding HasSelectedCompletedTasks}"/>
 
                                 <TextBlock Text="{Binding SelectedTasksCountText}"
                                            VerticalAlignment="Center"
@@ -503,7 +522,7 @@
                                 <DataGridTextColumn Header="计划完工时间"
                                                     Width="140">
                                         <DataGridTextColumn.Binding>
-                                                <Binding Path="ActualEndTime"
+                                                <Binding Path="PlanEndTime"
                                                          StringFormat="yyyy-MM-dd HH:mm"/>
                                         </DataGridTextColumn.Binding>
                                 </DataGridTextColumn>
@@ -555,23 +574,23 @@
                                                         <StackPanel Orientation="Horizontal"
                                                                     HorizontalAlignment="Center">
 
-                                                                <!-- 未派工状态：派工 + 编辑 -->
+                                                                <!-- 未派工和未开工状态：派工 + 编辑 -->
                                                                 <Button Style="{StaticResource StartButtonStyle}"
-                                                                        Visibility="{Binding Status, Converter={StaticResource StatusToVisibilityConverter}, ConverterParameter='未派工'}"
+                                                                        Visibility="{Binding Status, Converter={StaticResource MultiStatusToVisibilityConverter}, ConverterParameter='未派工,未开工'}"
                                                                         Command="{Binding DataContext.StartTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"/>
                                                                 <Button Style="{StaticResource EditButtonStyle}"
-                                                                        Visibility="{Binding Status, Converter={StaticResource StatusToVisibilityConverter}, ConverterParameter='未派工'}"
+                                                                        Visibility="{Binding Status, Converter={StaticResource MultiStatusToVisibilityConverter}, ConverterParameter='未派工,未开工'}"
                                                                         Command="{Binding DataContext.EditTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"/>
 
                                                                 <!-- 已下达状态：开工 + 关闭 -->
                                                                 <Button Style="{StaticResource WorkButtonStyle}"
-                                                                        Visibility="{Binding Status, Converter={StaticResource StatusToVisibilityConverter}, ConverterParameter='已下达'}"
+                                                                        Visibility="{Binding Status, Converter={StaticResource MultiStatusToVisibilityConverter}, ConverterParameter='已下达,已派工'}"
                                                                         Command="{Binding DataContext.StartWorkCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"/>
                                                                 <Button Style="{StaticResource CloseButtonStyle}"
-                                                                        Visibility="{Binding Status, Converter={StaticResource StatusToVisibilityConverter}, ConverterParameter='已下达'}"
+                                                                        Visibility="{Binding Status, Converter={StaticResource MultiStatusToVisibilityConverter}, ConverterParameter='已下达,已派工'}"
                                                                         Command="{Binding DataContext.CloseTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"/>
 

@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using WPF_MVVM_Test.MVVM_Model.Bom;
 using WPF_MVVM_Test.MVVM_Model.Bom.Bom;
@@ -14,7 +15,7 @@ namespace WPF_MVVM_Test.Services.Bom
     public class BomService
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:64922/api/Bom";
+        private readonly string _baseUrl = "http://8.140.242.140:8888/api/Bom";
 
         public BomService()
         {
@@ -32,7 +33,7 @@ namespace WPF_MVVM_Test.Services.Bom
             try
             {
                 var url = $"{_baseUrl}/add";
-                
+
                 System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] 开始新增BOM，URL: {url}");
 
                 // 序列化请求数据
@@ -82,7 +83,7 @@ namespace WPF_MVVM_Test.Services.Bom
                 {
                     var errorContent = await response.Content.ReadAsStringAsync();
                     System.Diagnostics.Debug.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] BOM新增API请求失败，状态码: {response.StatusCode}，错误内容: {errorContent}");
-                    
+
                     return new BomAddResponseModel
                     {
                         IsSuc = false,
@@ -130,20 +131,22 @@ namespace WPF_MVVM_Test.Services.Bom
 
                 // 发送GET请求
                 var response = await _httpClient.GetAsync(url);
-                
+
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonString = await response.Content.ReadAsStringAsync();
-                    
+
                     // 配置JSON序列化选项
                     var options = new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true,
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
                     };
-                    
+
                     var apiResponse = JsonSerializer.Deserialize<BomApiResponse>(jsonString, options);
-                    
+
                     if (apiResponse?.IsSuc == true && apiResponse.Data != null)
                     {
                         return apiResponse.Data;
